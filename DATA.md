@@ -80,3 +80,17 @@ npm test
 ## 입체 모델 참고 자료
 
 [서울시 달빛무지개분수](https://hangang.seoul.go.kr/www/contents/856.do?mid=849), [세빛섬 시설 소개](https://www.somesevit.co.kr/kr/company/facilities.do), [KPF 삼성 서초사옥](https://www.kpf.com/project/samsung-seocho), [GT타워](https://c-a-b.org.uk/aluminium-projects/g-t-tower/)를 참고해 특징을 단순화했습니다. 각 사이트의 사진은 포함하지 않았습니다.
+
+## 옥상 사진과 정사영상
+
+[대법원 별관](https://barmi.github.io/seocho-3d-astra/?landmark=court)에는 [Supreme Court of Korea (2020)](https://commons.wikimedia.org/wiki/File:Supreme_Court_of_Korea_(2020).jpg) © Seoul Institute · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)을 사용했습니다. 각 별관에서 옥상 평면의 기준점 네 개를 지정해 투영 변환하고 지붕 윤곽으로 잘랐습니다. 원본에서 보이는 일부 구역 약 2,900㎡를 매핑했습니다. 카메라 각도에 따라 선명도에 차이가 있고, 녹지나 턱처럼 평면 위로 튀어나온 물체는 위치 오차가 있습니다. 촬영 당시 색상과 그림자가 남습니다.
+
+[생성 스크립트](scripts/orthophoto.py)는 서초구의 로컬 좌표계에 256m 단위 WebP 타일과 지붕별 색인 `roof-index.gz`를 만듭니다. 출력 간격은 25cm이며 원본의 해상도와는 다릅니다. Web Worker가 지붕 메시의 삼각형을 타일에 연결하고 지붕에만 사진을 표시합니다. 건물 윤곽이 바뀌면 색인을 다시 생성합니다.
+
+```sh
+python scripts/test_orthophoto.py
+python scripts/orthophoto.py
+python scripts/orthophoto.py --geotiff /path/to/ortho.tif --output .cache/ortho
+```
+
+마지막 명령은 좌표계가 포함된 8비트 RGB 정사영상 하나로 별도 타일 세트를 만듭니다. 원본의 촬영 시점과 지붕 윤곽 정합, 이용 조건을 확인하고 생성한 세트와 색인을 함께 교체합니다. 현재 공개본에는 [국토지리정보원 정사영상](https://www.data.go.kr/data/15059919/fileData.do)이 포함되지 않았습니다. 고층 건물은 일반 정사영상에서도 지붕이 옆으로 밀릴 수 있습니다. 경사 지붕과 단차가 있는 일부 고층부는 자동 매핑에서 제외합니다.

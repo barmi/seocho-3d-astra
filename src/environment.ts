@@ -1,3 +1,4 @@
+import { roofPhoto } from './roofPhotos'
 import { roofMeshes } from './roofMeshes'
 import * as T from 'three'
 import { balconies } from './balconies'
@@ -128,7 +129,7 @@ export async function createScene(
     tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy())
     return tex
   }
-  const [dem, far, bytes, canopy, satellite, ao, region, streamMask, facade] = await Promise.all([
+  const [dem, far, bytes, canopy, satellite, ao, region, streamMask, facade, roofIndex] = await Promise.all([
     unpack('terrain'),
     unpack('horizon'),
     unpack('city'),
@@ -138,6 +139,7 @@ export async function createScene(
     texture('region'),
     unpack('streams'),
     texture('seocho-glass'),
+    unpack('roof-index'),
   ])
   const streams = new T.DataTexture(new Uint8Array(streamMask), 4096, 4096, T.RedFormat)
   streams.generateMipmaps = true
@@ -246,6 +248,10 @@ export async function createScene(
         resolve(data.boundary)
         return
       }
+      if (data.kind === 'orthophoto') {
+        scene.add(roofPhoto(data.name, data.coords, common, uniforms, invalidate))
+        return
+      }
       if (data.kind === 'roof') {
         const entry = makeRoof(data.spans, data.x, data.z)
         roofs.push(entry)
@@ -281,7 +287,7 @@ export async function createScene(
       }
     }
   })
-  worker.postMessage({ dem: samples, bytes }, [bytes])
+  worker.postMessage({ dem: samples, bytes, roofIndex }, [bytes, roofIndex])
   const trees = forest(new Int16Array(canopy), ground, uniforms, common)
   scene.add(...trees)
   const boundary = await done

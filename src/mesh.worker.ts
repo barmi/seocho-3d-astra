@@ -149,9 +149,20 @@ function batchByTile<T>(
   }
 }
 
-self.onmessage = ({ data }: { data: { dem: Uint16Array; bytes: ArrayBuffer } }) => {
+self.onmessage = ({ data }: { data: { dem: Uint16Array; bytes: ArrayBuffer; roofIndex: ArrayBuffer } }) => {
   ground = elevation(data.dem)
   const city: City = JSON.parse(new TextDecoder().decode(data.bytes))
+  type Tile = { name: string; x: number; z: number; span: number; vertices: number[] }
+  const photos = new Map<string, Tile[]>()
+  const tiles: Tile[] = []
+  const index: Record<string, [number, number, number, string[]]> = JSON.parse(
+    new TextDecoder().decode(data.roofIndex),
+  )
+  for (const [name, [x, z, span, keys]] of Object.entries(index)) {
+    const tile: Tile = { name, x, z, span, vertices: [] }
+    tiles.push(tile)
+    for (const key of keys) photos.set(key, [...(photos.get(key) ?? []), tile])
+  }
   const water = new Mesh()
   for (const rings of city.water) water.cap(rings, riverLevel, 0, 0, 0)
   water.send('water', 0, 0)
@@ -161,13 +172,32 @@ self.onmessage = ({ data }: { data: { dem: Uint16Array; bytes: ArrayBuffer } }) 
     (mesh, b: Building) => {
       const seed = rand()
       const special = landmark(b)
-      if (!special) return structure(mesh, b, ground, seed, roofLayout)
+      if (!special) {
+        const stamps = photos.get(b[4][0].slice(0, 4).join(','))
+        const first = mesh.indices.length
+        structure(mesh, b, ground, seed, stamps ? undefined : roofLayout)
+        if (stamps) {
+          for (let i = first; i < mesh.indices.length; i++) {
+            const start = mesh.indices[i] * 8
+            if (mesh.vertices[start + 5] !== 7) continue
+            const [x, y, z] = mesh.vertices.slice(start, start + 3)
+            for (const tile of stamps)
+              tile.vertices.push(x, y, z, (x - tile.x) / tile.span, (z - tile.z) / tile.span)
+          }
+        }
+        return
+      }
       const separate = new Mesh()
       structure(separate, b, ground, special.seed)
       separate.send('model/' + special.id, 0, 0)
     },
     'building',
   )
+  for (const tile of tiles) {
+    if (!tile.vertices.length) continue
+    const coords = new Float32Array(tile.vertices)
+    postMessage({ kind: 'orthophoto', name: tile.name, coords }, { transfer: [coords.buffer] })
+  }
   batchByTile(city.roads, (r) => r[4], street, 'road')
   postMessage({ kind: 'end', boundary: city.boundary })
 }
