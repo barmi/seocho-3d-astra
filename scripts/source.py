@@ -87,6 +87,9 @@ def extract():
         "oneway",
         "layer",
         "building:part",
+        "addr:housenumber",
+        "addr:street",
+        "location",
         "water",
     )
     aoi = shp.box(*BOUNDS)

@@ -8,6 +8,12 @@
 - [Overture Buildings 2026-11-18.0](https://docs.overturemaps.org/examples/overture-tiles/)의 PMTiles에서 원본이 [East Asian Buildings](https://doi.org/10.5281/zenodo.8174931)인 건물만 골랐습니다. 분할된 형상을 결합하고 기존 건물과 겹치는 윤곽을 걸러 냈습니다. 서초구 안의 6,681개 폴리곤이 이 자료에서 왔습니다.
 - East Asian Buildings © Qian Shi, Jiajun Zhu, Zhengyu Liu, Haonan Guo, Mengxi Liu, Zihong Liu, Xiaoping Liu (2023). *A first high-quality vector data of buildings in East Asian countries based on a comprehensive large-scale mapping framework*. [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). 이 프로젝트에서 좌표 변환, 영역 추출, 단순화와 높이 추정을 적용했습니다.
 
+## 건축물대장 연결
+
+[서울특별시 건축물대장 표제부 OA-22424](https://data.seoul.go.kr/dataList/OA-22424/S/1/datasetView.do)에서 서초구를 필터링한 CSV를 사용했습니다. 이용허락범위 제한 없음. [register.py](scripts/register.py)가 빌드할 때만 다운로드하며 파일은 로컬 캐시에 보관합니다. 저장소에는 주소와 대장 번호를 넣지 않습니다.
+
+도로명과 건물 본번·부번이 같은 주건축물이 한 동뿐이고 OSM 건물 태그 또는 윤곽 안에 든 주소 노드가 유일하게 연결된 경우만 사용합니다. 윤곽 면적이 대장 건축면적의 0.55~1.8배이고 층수와 높이가 유효한지 확인합니다. 17,644행에서 961개를 연결했습니다. 그중 772개는 대장 높이, 167개는 대장 층수로 높이를 계산하고 22개는 기존 OSM 높이를 유지합니다. 위치가 맞아도 원본 시점과 면적 차이로 오차가 생길 수 있습니다. 지하로 명시된 건물은 지상 메시에서 제외합니다.
+
 ## 위성 영상과 표면고도
 
 - [Sentinel-2 L2A](https://registry.opendata.aws/sentinel-2-l2a-cogs/)의 `S2C_52SCG_20260516_0_L2A` True Color Image를 재투영하고 범위별 WebP로 변환했습니다. [Copernicus 인용 지침](https://documentation.dataspace.copernicus.eu/FAQ.html)을 참고했습니다.

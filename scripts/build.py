@@ -14,6 +14,7 @@ from footprints import RELEASE
 from PIL import Image
 from rasterio.features import rasterize
 from rasterio.warp import Resampling, reproject
+from register import match, underground
 from scipy.ndimage import distance_transform_edt, gaussian_filter, grey_opening
 from shapely.geometry.polygon import orient
 from source import CACHE, EAST, HALF, LAT, LON, OUT, SCENE, SOUTH, download, records
@@ -193,10 +194,14 @@ def build():
     shp.prepare(river)
     water = [river]
     roads, primary, overlays = [], [], []
+    excluded = 0
     for k, t, p in objects:
         if not region.intersects(p):
             continue
         if k == "building" and p.area > 12 and p.within(BOX):
+            if underground(t):
+                excluded += 1
+                continue
             if "building:part" in t:
                 overlays.append((t, p))
             elif number(t, "height") > 25 or region.contains(p.centroid):
@@ -230,11 +235,27 @@ def build():
             supplement.append(({}, p))
     stats = collections.Counter()
     buildings = []
-    for t, p in chain(primary, overlays, supplement):
+    items = list(chain(primary, overlays, supplement))
+    matches, registry = match(items, boundary)
+    for i, (t, p) in enumerate(items):
         simplified = p.simplify(0.48 if t else 0.8)
         if simplified.is_empty or simplified.area < 12:
             continue
         dims, source = dimensions(t, p)
+        if i in matches:
+            height, floors, use = matches[i]
+            tags = dict(t, **{"building:levels": str(floors)})
+            if height:
+                tags["height"] = str(height)
+            if use == "업무시설":
+                tags["building"] = "office"
+            elif use == "공동주택" and floors >= 7:
+                tags["building"] = "apartments"
+            dims, source = dimensions(tags, p)
+            if height:
+                source = "registryHeight"
+            elif source == "levels":
+                source = "registryLevels"
         buildings.append([*dims, polygon(simplified)])
         if boundary.contains(p.centroid):
             stats[source] += 1
@@ -245,6 +266,8 @@ def build():
         "overture": RELEASE,
         "sentinel": SCENE,
         "district": dict(stats),
+        "register": registry,
+        "undergroundExcluded": excluded,
         "buildings": len(buildings),
         "roads": len(roads),
     }
