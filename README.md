@@ -1,6 +1,6 @@
 # 서초구 3D
 
-[**3D 지도 열기**](https://barmi.github.io/seocho-3d-astra/)
+[**3D 지도 열기**](https://barmi.github.io/seocho-3d-astra/) · [**그림으로 보는 제작 과정**](docs/MAKING_OF.md) · [건물 외형 개선 실험](docs/MAKING_OF.md#건물-외형을-실물에-가깝게-만드는-순서)
 
 서울 서초구와 한강 일대를 돌아볼 수 있는 Three.js 지도입니다. 반포한강공원에서 출발해 강남역, 예술의전당, 양재시민의숲, 청계산으로 이동하거나 서초구 전체를 내려다볼 수 있습니다.
 
