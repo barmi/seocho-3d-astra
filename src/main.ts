@@ -1,3 +1,4 @@
+import { streetSample } from './streetSample'
 import * as T from 'three'
 import {
   createIcons,
@@ -275,6 +276,11 @@ async function main() {
       dirty = true
     },
   )
+  streetSample(env.boundary, (x, z) => {
+    $<HTMLDialogElement>('dialog').close()
+    flyTo(0, { x, z, d: 305, yaw: 0, pitch: 54, lift: 12 })
+    buttons[0].setAttribute('aria-pressed', 'false')
+  })
   const mapX = (x: number) => 46 + x / 100,
     mapZ = (z: number) => 73 + z / 100
   const outline = []

@@ -94,3 +94,11 @@ python scripts/orthophoto.py --geotiff /path/to/ortho.tif --output .cache/ortho
 ```
 
 마지막 명령은 좌표계가 포함된 8비트 RGB 정사영상 하나로 별도 타일 세트를 만듭니다. 원본의 촬영 시점과 지붕 윤곽 정합, 이용 조건을 확인하고 생성한 세트와 색인을 함께 교체합니다. 현재 공개본에는 [국토지리정보원 정사영상](https://www.data.go.kr/data/15059919/fileData.do)이 포함되지 않았습니다. 고층 건물은 일반 정사영상에서도 지붕이 옆으로 밀릴 수 있습니다. 경사 지붕과 단차가 있는 일부 고층부는 자동 매핑에서 제외합니다.
+
+## 서초구 거리 사진 조사
+
+[OpenStreetView-5M](https://huggingface.co/datasets/osv5m/osv5m) © Astruc et al. (CVPR 2024) 및 Mapillary 촬영자 · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). [논문의 표본 수집 방법](https://arxiv.org/html/2404.18873v1)과 [좌표 색인](https://huggingface.co/datasets/giahuy4205/osv5m-geographic-index)을 참고했습니다. 서초구 경계로 필터링하고 미터 단위로 변환한 [지점 목록](src/streetSample.json)도 CC BY-SA 4.0으로 제공합니다. 키는 사진 ID, 값은 [동쪽 m, 남쪽 m]입니다.
+
+- OSV-5M의 train 32곳과 test 1곳이 경계 안에 있습니다. 원본 데이터셋에서 33장의 구도와 가림을 검사했습니다. 촬영 방향이 도로 쪽이거나 가로수·차량에 가린 장면도 포함합니다. 지점 수는 외벽에 사용할 수 있는 사진 수와 다릅니다.
+- 2026-12-12 OSM 추출본에서 서초구 노드 또는 첫 노드가 서초구에 있는 웨이 21개가 Mapillary 사진 ID 14개를 참조합니다. 이 중 1개는 OSV-5M과 겹칩니다. 객체 위치는 카메라 좌표로 사용하지 않습니다.
+- [조사 스크립트](scripts/street_coverage.py)는 원본 데이터 재생성 후 `python scripts/street_coverage.py`로 실행합니다. [Mapillary API](https://www.mapillary.com/developer/api-documentation)의 최신 전수 통계가 아니며 사진이 추가되거나 원본 링크가 만료될 수 있습니다. 공개본에 토큰을 넣지 않습니다.

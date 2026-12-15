@@ -615,3 +615,49 @@ dialog form button {
     padding: 0 10px;
   }
 }
+
+#photo-sample {
+  font-size: 13px;
+  margin: 18px 0;
+}
+#photo-sample summary {
+  cursor: pointer;
+  color: #bedfff;
+  font-size: 14px;
+  font-weight: 600;
+}
+#photo-map {
+  width: 100%;
+  height: 194px;
+  border-radius: 12px;
+  background: #091b2bad;
+}
+#photo-map path {
+  fill: #24415a;
+  stroke: #6886a1;
+  stroke-width: 68;
+}
+#photo-map circle {
+  fill: #8ad9ff;
+  cursor: pointer;
+}
+#photo-map circle:last-child {
+  fill: #ffba6d;
+  stroke: white;
+  stroke-width: 90;
+}
+#photo-list {
+  display: block;
+  width: 100%;
+  border: 1px solid #ffffff45;
+  color: inherit;
+  border-radius: 9px;
+  font: inherit;
+  padding: 9px 6px;
+  background: #1c3247;
+}
+#photo-sample .landmarks a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}

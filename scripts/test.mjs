@@ -340,6 +340,18 @@ try {
     ),
   )
   await small.locator('#more').tap()
+  await small.locator('#photo-sample summary').tap()
+  const count = await small.locator('#photo-list option').count()
+  assert.ok(count > 0)
+  assert.equal(await small.locator('#photo-map circle').count(), count)
+  await small.locator('#photo-list').selectOption({ index: 1 })
+  assert.match(
+    await small.locator('#photo-link').getAttribute('href'),
+    /^https:\/\/www\.mapillary\.com\/app\/\?pKey=\d+$/,
+  )
+  await small.locator('#photo-visit').tap()
+  assert.equal(await small.locator('dialog').isVisible(), false)
+  await small.locator('#more').tap()
   await small.locator('dialog button[data-landmark="opera-house"]').tap()
   await expectModels(small, ['opera-house'])
   await small.getByRole('button', { name: '야경' }).tap()

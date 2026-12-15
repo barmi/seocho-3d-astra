@@ -125,6 +125,19 @@
         <button data-landmark="roofs">강남역 옥상</button>
         <button data-landmark="court">대법원 별관</button>
       </div>
+      <details id="photo-sample">
+        <summary>거리 사진 촬영 지점 <span id="photo-count"></span>곳</summary>
+        <p>파란 점은 OSV-5M 공개 표본입니다. 주황색 점을 옮기려면 지도나 목록에서 지점을 고르세요. 3D 지도에서는 촬영 위치 주변을 위에서 봅니다.</p>
+        <svg id="photo-map" viewBox="-3900 -6670 11200 11900" aria-label="서초구 거리 사진 표본 지도"><path /></svg>
+        <select id="photo-list" aria-label="거리 사진 촬영 위치"></select>
+        <div class="landmarks">
+          <button id="photo-visit">3D로 이동</button>
+          <a id="photo-link" target="_blank" rel="noopener noreferrer">Mapillary 열기 ↗</a>
+        </div>
+        <p>© Mapillary 촬영자 · <a href="https://huggingface.co/datasets/osv5m/osv5m">OSV-5M, Astruc 외</a> ·
+        <a href="https://huggingface.co/datasets/giahuy4205/osv5m-geographic-index">좌표 색인</a> ·
+        <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. 서초구를 추출해 좌표를 변환했습니다. 전체 촬영 범위와 차이가 있으며, 원본은 삭제될 수 있습니다.</p>
+      </details>
       <h3>현재 위치와 방향 동기화</h3>
       <p>
         왼쪽 위의 현재 위치를 누르고 위치 권한을 허용하면 파란 점이 기기 위치를 표시합니다. 이동할 때 지도가

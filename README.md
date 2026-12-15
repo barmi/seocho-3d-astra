@@ -102,3 +102,7 @@ npm run dev
 © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), [Overture Maps Foundation](https://docs.overturemaps.org/attribution/) · [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). East Asian Buildings © [Shi et al.](https://doi.org/10.5281/zenodo.8174931) · CC BY 4.0.
 
 Contains modified Copernicus Sentinel data 2026. Terrain produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.
+
+## 거리 사진 찾아보기
+
+오른쪽 아래 ⓘ에서 **거리 사진 촬영 지점**을 펼치고 점이나 목록에서 지점을 고릅니다. **3D로 이동**은 해당 위치를 지도에서 보여 주고 **Mapillary 열기**는 선택한 사진 ID로 외부 사이트를 엽니다. 33곳은 [공개 표본에서 확인한 촬영 위치](DATA.md#서초구-거리-사진-조사)입니다. 외부 링크를 열지 않으면 오프라인에서도 지점을 탐색할 수 있습니다.
