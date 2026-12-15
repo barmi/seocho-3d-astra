@@ -12,6 +12,10 @@
 | [강남역과 삼성 서초사옥](docs/gangnam.jpg) | [서초구 경계](docs/district.jpg) |
 | ![강남역](docs/gangnam.jpg) | ![서초구 전체](docs/district.jpg) |
 
+## 옥상 살펴보기
+
+[강남역 일대 옥상](https://barmi.github.io/seocho-3d-astra/?landmark=roofs)에서 회전하거나 확대해 보세요. 건물 윤곽에 맞춰 난간을 두르고, 기계실과 실외기, 배관, 태양광 패널, 화단을 배치했습니다. 설비의 종류와 위치, 지붕 색상은 추정입니다. 같은 건물을 다시 방문하면 같은 배치를 볼 수 있습니다.
+
 ## 랜드마크 가까이 보기
 
 [GT타워](https://barmi.github.io/seocho-3d-astra/?landmark=gt-tower) · [삼성 서초사옥](https://barmi.github.io/seocho-3d-astra/?landmark=samsung) · [오페라하우스](https://barmi.github.io/seocho-3d-astra/?landmark=opera-house) · [세빛섬](https://barmi.github.io/seocho-3d-astra/?landmark=sevit)

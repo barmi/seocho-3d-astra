@@ -123,17 +123,15 @@ void main(){
   if(kind<6.5 || kind==15. || kind==16.) {
     c=wall(n,kind,seed);
   } else if(kind==7.) {
-    vec3 roof=mix(vec3(.41,.434,.444),vec3(.80,.777,.712),seed);
-    if(seed<.29 && info.z<1.5)roof=mix(vec3(.20,.36,.306),vec3(.36,.55,.46),seed*3.);
-    vec2 tc=coord*.32;
-    float seams=smoothstep(.01,.065,min(fract(tc.x),fract(tc.y)));
-    vec2 equip=fract((coord+seed*154.)/vec2(12.,15.));
-    if(equip.x<.23 && equip.y<.29 && info.z!=3.) {
-      roof=mix(vec3(.36,.41,.43),vec3(.73,.74,.715),step(.05,equip.x)*step(.05,equip.y));
-      if(length((equip-vec2(.13,.165))*vec2(1.,1.3))<.065)roof*=.42;
-    }
-    roof*=.85+.07*seams+.11*noise(coord*1.5)+.063*noise(coord*.11);
-    c=lit(roof,vec3(0,1,0),1.);
+    float m=floor(fract(seed*23.71)*10.);
+    if(info.z>1.5 && m>=4. && m<=6.)m=8.;
+    vec3 r=m<.5?vec3(.53,.518,.49):m<1.5?vec3(.69,.68,.65):m<2.5?vec3(.51,.55,.55):
+        m<3.5?vec3(.74,.705,.642):m<4.5?vec3(.36,.49,.435):m<5.5?vec3(.265,.418,.36):
+        m<6.5?vec3(.47,.345,.316):m<7.5?vec3(.45,.48,.48):m<8.5?vec3(.335,.41,.465):vec3(.65,.69,.725);
+    vec2 uv=world.xz+seed*140.;
+    float stain=noise(uv*.112)*.13+noise(uv*.41)*.09+noise(uv*.036)*.21;
+    float weather=.69+.18*seed+stain+.09*(noise(uv*3.)-.5);
+    c=lit(r*weather,vec3(0.,1.,0.),1.);
   } else if(kind==9.) {
     float lanes=abs(info.z);
     float edge=min(coord.x,lanes-coord.x);

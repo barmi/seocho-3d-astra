@@ -3,6 +3,7 @@ import type { Building, Batch } from './data'
 type Vertex = [number, number, number]
 
 export class Mesh {
+  roofParts: number[] = []
   balconies: number[] = []
   vertices: number[] = []
   indices: number[] = []
@@ -82,6 +83,10 @@ export class Mesh {
       indices: new Uint32Array(this.indices),
     }
     postMessage(batch, { transfer: [batch.vertices.buffer, batch.indices.buffer] })
+    if (this.roofParts.length) {
+      const spans = new Float32Array(this.roofParts)
+      postMessage({ kind: 'roof', x, z, spans }, { transfer: [spans.buffer] })
+    }
     if (this.balconies.length) {
       const spans = new Float32Array(this.balconies)
       postMessage({ kind: 'balcony', x, z, spans }, { transfer: [spans.buffer] })
@@ -199,6 +204,7 @@ export function structure(
   [kind, height, base, levels, rings]: Building,
   ground: (x: number, z: number) => number,
   seed: number,
+  details?: typeof import('./roofLayout').roofLayout,
 ) {
   const outer = rings[0]
   let cx = 0,
@@ -324,39 +330,7 @@ export function structure(
       ]
       for (let j = 0; j < 64; j++) mesh.quad(p(i - 1, j), p(i - 1, j + 1), p(i, j + 1), p(i, j), 14, 0.5, i)
     }
-  } else if (maxLen > 53 && height > 95 && !base && rings.length === 1 && seed < 0.76) {
-    // Keep rooftop equipment inside the polygon, even on concave roofs.
-    let clearance = 12
-    let inside = false
-    for (let i = 0; i < crown.length; i += 2) {
-      const j = (i + 2) % crown.length
-      const x = crown[i] / 4 - cx,
-        z = crown[i + 1] / 4 - cz
-      const a = crown[j] / 4 - cx,
-        b = crown[j + 1] / 4 - cz
-      if (z > 0 !== b > 0 && x - (z * (a - x)) / (b - z) > 0) inside = !inside
-      const l = Math.hypot(a - x, b - z)
-      if (l > 0) clearance = Math.min(clearance, Math.abs(x * b - a * z) / l)
-    }
-    if (!inside || clearance < 2.1) return
-    const w = Math.min(clearance, maxLen * 0.09)
-    const lift = kind === 1 ? 3 : 2
-    mesh.box(cx, cz, top, w, w * 0.72, lift, dx, dz, 8, seed)
-    if (height > 320) {
-      mesh.box(cx, cz, top + lift, w * 0.51, w * 0.42, 1.4, dx, dz, 8, 0.3)
-      for (const side of [-1, 1])
-        mesh.box(
-          cx + side * dz * w * 0.62,
-          cz - side * dx * w * 0.62,
-          top,
-          w * 0.65,
-          w * 0.26,
-          1,
-          dx,
-          dz,
-          8,
-          0.77,
-        )
-    }
+  } else if (!base && maxLen > 18 && Math.abs(cx) < 7200 && Math.abs(cz) < 7600) {
+    details?.(mesh.roofParts, setback ? [crown] : rings, top, kind, levels, dx, dz, seed)
   }
 }

@@ -1,3 +1,4 @@
+import { roofLayout } from './roofLayout'
 // Build independent spatial batches off the main thread. Units in the upload are metres.
 import { Mesh, structure, landmark } from './architecture'
 import { type Building, type Road, type City, elevation, random, riverLevel } from './data'
@@ -160,7 +161,7 @@ self.onmessage = ({ data }: { data: { dem: Uint16Array; bytes: ArrayBuffer } }) 
     (mesh, b: Building) => {
       const seed = rand()
       const special = landmark(b)
-      if (!special) return structure(mesh, b, ground, seed)
+      if (!special) return structure(mesh, b, ground, seed, roofLayout)
       const separate = new Mesh()
       structure(separate, b, ground, special.seed)
       separate.send('model/' + special.id, 0, 0)

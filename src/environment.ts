@@ -1,3 +1,4 @@
+import { roofMeshes } from './roofMeshes'
 import * as T from 'three'
 import { balconies } from './balconies'
 import { landmarkView } from './landmarks'
@@ -229,6 +230,8 @@ export async function createScene(
   const buildingMat = material(city, cityVertex)
   const water = new T.Mesh(new T.BufferGeometry(), material(river))
   const meshes: T.Mesh[] = []
+  const makeRoof = roofMeshes(common, uniforms)
+  const roofs: ReturnType<typeof makeRoof>[] = []
   const makeBalconies = balconies(common, uniforms)
   const balconiesByTile: T.Mesh[] = []
   const landmarks: ReturnType<typeof landmarkView>[] = []
@@ -241,6 +244,13 @@ export async function createScene(
       if (data.kind === 'end') {
         worker.terminate()
         resolve(data.boundary)
+        return
+      }
+      if (data.kind === 'roof') {
+        const entry = makeRoof(data.spans, data.x, data.z)
+        roofs.push(entry)
+        scene.add(entry.model)
+        shadowScene.add(entry.mask)
         return
       }
       if (data.kind === 'balcony') {
@@ -326,6 +336,10 @@ export async function createScene(
       for (const m of solids.children) {
         const diff = Math.hypot(m.userData.x - camera.position.x, m.userData.z - camera.position.z)
         m.visible = diff < renderDistance + 3100
+      }
+      for (const { model, mask } of roofs) {
+        model.visible = mask.visible =
+          dist < 2450 && camera.position.distanceTo(model.geometry.boundingSphere!.center) < 1750
       }
       for (const m of balconiesByTile) {
         m.visible = dist < 2200 && camera.position.distanceTo(m.geometry.boundingSphere!.center) < 1550

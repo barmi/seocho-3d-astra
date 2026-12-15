@@ -9,7 +9,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "offline": "npm run build && node scripts/offline.mjs",
-    "test": "npm run offline && node scripts/test.mjs"
+    "test": "node --experimental-strip-types scripts/test-roofs.mjs && npm run offline && node scripts/test.mjs"
   },
   "dependencies": {
     "@fontsource-variable/noto-sans-kr": "^5.3.2",
