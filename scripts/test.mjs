@@ -10,10 +10,14 @@ const city = JSON.parse(unpack('city'))
 const manifest = JSON.parse(readFileSync('public/data/sources.json'))
 assert.equal(city.buildings.length, manifest.buildings)
 assert.equal(city.roads.length, manifest.roads)
-assert.ok(manifest.register.matched >= manifest.district.registryHeight && manifest.district.registryHeight > 0)
+assert.ok(
+  manifest.register.matched >= manifest.district.registryHeight && manifest.district.registryHeight > 0,
+)
 // Gangnam underground shopping center must not cover the intersection.
 assert.ok(!city.buildings.some((b) => b[4][0][0] === 2456 && b[4][0][1] === -12438))
-assert.ok(city.buildings.some(([style, height, , floors]) => style === 16 && height === 1993 && floors === 44))
+assert.ok(
+  city.buildings.some(([style, height, , floors]) => style === 16 && height === 1993 && floors === 44),
+)
 assert.ok(city.boundary.length > 400 && city.water.some((w) => w.length > 1))
 assert.ok(
   city.buildings.every(
@@ -61,6 +65,12 @@ async function openApp(where, mobile) {
   assert.deepEqual(errors, [])
   assert.equal(await page.locator('#ui').isVisible(), true)
   assert.equal(await page.locator('nav button').count(), 6)
+  assert.equal(
+    await page.evaluate(() =>
+      performance.getEntriesByType('resource').some((r) => r.name.endsWith('/data/seocho-glass.webp')),
+    ),
+    where !== offline,
+  )
   assert.equal(await page.locator('#world').evaluate((c) => !c.getContext('webgl2').isContextLost()), true)
   return page
 }

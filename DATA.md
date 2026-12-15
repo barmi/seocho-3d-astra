@@ -23,6 +23,12 @@ Contains modified Copernicus Sentinel data 2026.
 
 Terrain produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.
 
+## 삼성 서초사옥 외벽 사진
+
+[Samsung headquarters](https://commons.wikimedia.org/wiki/File:Samsung_headquarters.jpg) © [Oskar Alexanderson](https://www.flickr.com/photos/39610980@N05/3651368549) · [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/). [가공한 외벽 텍스처](public/data/seocho-glass.webp)에도 CC BY-SA 2.0을 적용합니다. 원본의 서로 다른 두 외벽 구간을 투영 변환으로 정면에 맞추고 한 장의 WebP 아틀라스에 담았습니다. 건물의 각 면에 일부 구간을 반복하며 실제 촬영되지 않은 면의 창문 배치는 근사입니다.
+
+원본을 갱신할 때는 Chrome이 설치된 환경에서 `node scripts/facade.mjs`를 실행합니다. [텍스처 생성 스크립트](scripts/facade.mjs)가 원본 SHA-256을 검사하고 기준점 네 개씩을 사용해 UV에 대응하는 픽셀을 샘플링합니다. 뷰어는 로컬의 가공본만 불러옵니다.
+
 ## 파일 형식
 
 기준점은 북위 37.47°, 동경 127.02°입니다. 작은 영역을 평면으로 근사해 경도 1°당 88,450m, 위도 1°당 110,990m를 적용합니다. Three.js에서 +X는 동쪽, +Y는 위쪽, +Z는 남쪽입니다. 바이너리 배열은 little-endian입니다.

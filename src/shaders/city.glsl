@@ -1,3 +1,4 @@
+uniform sampler2D facade;
 varying vec2 coord;
 varying vec3 info;
 
@@ -69,6 +70,18 @@ vec3 wall(vec3 n, float type, float seed){
     float reflectance=tint*(.25+.75*windowMask)*(.76+.34*clouds);
     c+=reflection*reflectance*ambientLight;
     if(type==15. && st.y<.12)c+=ambientLight*.36;
+  }
+  if(type==16.) {
+    // The two panels are adjacent in the atlas. Continuous derivatives keep the
+    // mip level stable across repeats, while the inset prevents sampler bleed.
+    vec2 uv=vec2(coord.x/24.,-coord.y/12.);
+    vec2 scale=vec2(.488,.976);
+    vec2 tile=vec2(info.z>40. ? .006 : .506,.012)+scale*fract(uv);
+    vec3 photo=textureGrad(facade,tile,scale*dFdx(uv),scale*dFdy(uv)).rgb;
+    vec3 tint=mix(photo,vec3(dot(photo,vec3(.2126,.7152,.0722))),.32);
+    float light=smoothstep(.72,.97,photo.r);
+    vec3 wallPhoto=lit(min(tint,vec3(.72)),n,occlusion);
+    c=mix(c,wallPhoto,.64*mix(1.,.42,night)) + light*night*vec3(.48,.40,.22);
   }
   float glint=pow(max(dot(sun,ref),0.),60.);
   c+=windowMask*(glass?.26:.12)*pane*ambientLight;

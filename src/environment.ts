@@ -120,7 +120,7 @@ export async function createScene(renderer: T.WebGLRenderer, progress: (ratio: n
     tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy())
     return tex
   }
-  const [dem, far, bytes, canopy, satellite, ao, region, streamMask] = await Promise.all([
+  const [dem, far, bytes, canopy, satellite, ao, region, streamMask, facade] = await Promise.all([
     unpack('terrain'),
     unpack('horizon'),
     unpack('city'),
@@ -129,6 +129,7 @@ export async function createScene(renderer: T.WebGLRenderer, progress: (ratio: n
     texture('ao'),
     texture('region'),
     unpack('streams'),
+    texture('seocho-glass'),
   ])
   const streams = new T.DataTexture(new Uint8Array(streamMask), 4096, 4096, T.RedFormat)
   streams.generateMipmaps = true
@@ -154,6 +155,7 @@ export async function createScene(renderer: T.WebGLRenderer, progress: (ratio: n
     night: { value: 0 },
     clock: { value: 0 },
     satellite: { value: satellite },
+    facade: { value: facade },
     region: { value: region },
     streams: { value: streams },
     occlusion: { value: ao },
