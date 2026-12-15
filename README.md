@@ -117,6 +117,14 @@ Contains modified Copernicus Sentinel data 2026. Terrain produced using Copernic
 
 ## 거리 사진 찾아보기
 
+[잠원동 주민센터](https://barmi.github.io/seocho-3d-astra/?photo=43683414) · [반포2동 주민센터](https://barmi.github.io/seocho-3d-astra/?photo=43683409) · [남부터미널 일대](https://barmi.github.io/seocho-3d-astra/?photo=57247348) · [사진 수집과 지도 제작 과정](docs/MAKING_OF.md#촬영-방향과-화각을-지도에서-확인하기)
+
+왼쪽 위 **거리 사진**을 누르면 Wikimedia Commons 사진 20장을 순서대로 보거나 장소를 선택할 수 있습니다. 지도에서 황색 점은 촬영 위치, 부채꼴은 기록된 방향과 추정 수평 화각을 표시합니다. 파란 화살표는 현재 3D 시선입니다. 사진 아래에서 촬영일과 출처를 확인하세요. 촬영 시점과 카메라 센서 오차에 따라 지도의 건물과 어긋날 수 있습니다.
+
+![잠원동 주민센터 사진과 촬영 범위를 함께 표시한 화면](docs/making-of/photo-jamwon.jpg)
+
+사진 및 외벽 패널 © [안우석](https://commons.wikimedia.org/?curid=43683414) · [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). 사진을 축소하고 외벽 일부에 원근·밝기 보정을 적용했습니다.
+
 오른쪽 아래 ⓘ에서 **거리 사진 촬영 지점**을 펼치고 점이나 목록에서 지점을 고릅니다. **3D로 이동**은 해당 위치를 지도에서 보여 주고 **Mapillary 열기**는 선택한 사진 ID로 외부 사이트를 엽니다. 33곳은 [공개 표본에서 확인한 촬영 위치](DATA.md#서초구-거리-사진-조사)입니다. 외부 링크를 열지 않으면 오프라인에서도 지점을 탐색할 수 있습니다.
 
 [어반하이브](https://barmi.github.io/seocho-3d-astra/?landmark=hive) · [양재동 상가](https://barmi.github.io/seocho-3d-astra/?landmark=yangjae-shop) · [아리랑타워](https://barmi.github.io/seocho-3d-astra/?landmark=arirang) · [GT타워](https://barmi.github.io/seocho-3d-astra/?landmark=gt-tower)에는 [거리에서 촬영한 외벽 사진](DATA.md#거리-사진을-외벽에-매핑하는-과정)을 적용했습니다. 양재동 상가의 한 면은 사진에서 두 층의 가로 창을 자동 검출한 뒤 지도와 대조해 선택했습니다. 나머지 세 곳에는 미리 지정한 기준점을 사용했습니다.
@@ -125,4 +133,4 @@ Contains modified Copernicus Sentinel data 2026. Terrain produced using Copernic
 
 [양재동 자동 매핑 보기](https://barmi.github.io/seocho-3d-astra/?landmark=yangjae-shop) · [검출 결과와 보정 과정](docs/MAKING_OF.md#거리-사진에서-창문과-벽면-선택하기) · [재생성 및 입력 형식](DATA.md#자동-매핑-재현하기)
 
-`npm run facades`는 공개 표본 33장의 다운로드, OpenCV 검출, 건물과 벽면 선택, 원근 보정과 UV 매핑을 실행합니다. 현재 표본에서 자동 매핑 조건을 통과한 사진은 1장입니다. 가림이 심하거나 위치가 모호한 경우에는 기존 재질을 유지합니다. 사진 추가 시 촬영 방향과 화각을 함께 제공할 수 있습니다.
+`npm run facades`는 OSV-5M 33장과 Wikimedia Commons 20장의 다운로드, OpenCV 검출, 건물과 벽면 선택, 원근 보정과 UV 매핑을 실행합니다. 양재동 상가와 잠원동 주민센터 사진이 자동 매핑 조건을 통과했습니다. 가림이 심하거나 위치가 모호한 경우에는 기존 재질을 유지합니다. [새 사진을 찾고 원본 EXIF에서 촬영 정보를 추출하는 방법](DATA.md#거리-사진-수집과-검증)도 제공합니다.

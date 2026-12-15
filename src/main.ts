@@ -1,3 +1,4 @@
+import { photoViewer } from './streetCameras'
 import { streetMap } from './streetMap'
 import { streetSample } from './streetSample'
 import * as T from 'three'
@@ -11,6 +12,9 @@ import {
   Plus,
   Minus,
   LocateFixed,
+  Camera,
+  ChevronLeft,
+  ChevronRight,
   Layers,
   Expand,
   Shrink,
@@ -39,6 +43,9 @@ const icons = {
   Plus,
   Minus,
   LocateFixed,
+  Camera,
+  ChevronLeft,
+  ChevronRight,
   Layers,
   Expand,
   Shrink,
@@ -102,9 +109,29 @@ const buttons = pins.map(([name], i) => {
 })
 createIcons({ icons })
 
+const photos = photoViewer(
+  (photo) => {
+    tracking.stop()
+    const heading = photo.heading * radians
+    const to = {
+      x: photo.x + 11 * Math.sin(heading),
+      z: photo.z - 11 * Math.cos(heading),
+      yaw: -photo.heading,
+      d: 108,
+      lift: 4,
+      pitch: 49,
+    }
+    buttons.forEach((b) => b.setAttribute('aria-pressed', 'false'))
+    go(to, 870)
+  },
+  () => {
+    dirty = true
+  },
+)
 const tracking = locationTracking(
   (fix, first) => {
     if (first) {
+      photos.close()
       buttons.forEach((b) => b.setAttribute('aria-pressed', 'false'))
       go({ ...state, x: fix.x, z: fix.z, d: 540, pitch: 52, lift: 0 }, 940)
     } else if (flight) {
@@ -140,6 +167,7 @@ function go(to: typeof state, duration: number) {
   flight = { from: { ...state }, to, time: performance.now(), duration: reduced ? 0 : duration }
 }
 function flyTo(index: number, pose?: typeof state) {
+  photos.close()
   tracking.stop()
   selected = index
   selectedPose = pose
@@ -160,6 +188,7 @@ function zoom(factor: number) {
 }
 const radians = Math.PI / 180
 function pan(dx: number, dy: number) {
+  photos.close()
   tracking.stop()
   const angle = state.yaw * radians,
     scale = (state.d * 0.72) / innerHeight
@@ -247,7 +276,13 @@ function controls() {
     createIcons({ icons })
   }
   window.onkeydown = (e) => {
-    if ($<HTMLDialogElement>('dialog').open || e.ctrlKey || e.metaKey) return
+    if (
+      $<HTMLDialogElement>('dialog').open ||
+      e.ctrlKey ||
+      e.metaKey ||
+      e.target instanceof HTMLSelectElement
+    )
+      return
     const actions: Record<string, () => void> = {
       ArrowUp: () => pan(0, 100),
       ArrowDown: () => pan(0, -100),
@@ -298,6 +333,7 @@ async function main() {
       dirty = true
     },
     (x, z) => {
+      photos.close()
       tracking.stop()
       buttons.forEach((b) => b.setAttribute('aria-pressed', 'false'))
       go(
@@ -335,6 +371,7 @@ async function main() {
   flyTo(view?.index ?? 1, view?.pose)
   flight = undefined
   Object.assign(state, view?.pose ?? preset(1))
+  photos.start(new URLSearchParams(location.search).get('photo'))
   let last = performance.now(),
     refresh = 0
   function frame(now: number) {
@@ -386,7 +423,7 @@ async function main() {
     camera.updateProjectionMatrix()
     env.draw(camera, target, now / 1000, dirty, !!flight)
     if (dirty) {
-      drawMap(camera, state, fix)
+      drawMap(camera, state, fix, photos.current)
       $('#north svg').style.transform = 'rotate(' + yaw + 'deg)'
       $('#north text').setAttribute('transform', 'rotate(' + -yaw + ' 24 7)')
       $('#spot').setAttribute('cx', String(mapX(x)))

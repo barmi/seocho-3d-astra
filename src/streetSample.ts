@@ -9,6 +9,7 @@ export function streetSample(boundary: number[], visit: (x: number, z: number) =
   const count = document.querySelector<HTMLElement>('#photo-count')!
   const credits = document.querySelector<HTMLElement>('#auto-credits')!
   for (const { id, author } of automatic.faces) {
+    if (id.startsWith('wc')) continue
     const a = document.createElement('a')
     a.href = 'https://www.mapillary.com/app/?pKey=' + id
     a.textContent = '© ' + author

@@ -8,3 +8,4 @@ rasterio==1.4.3
 requests==2.32.5
 scipy==1.13.1
 shapely==2.0.7
+pygeomag==1.1.0

@@ -323,7 +323,7 @@ mirror.position.y = 2 * riverLevel - camera.position.y
 | --- | --- |
 | ![어반하이브, 양재동 상가, GT타워, 아리랑타워에서 잘라 낸 외벽](../public/data/street-fronts.webp) | ![아크로비스타, 상가, 대법원, GT타워에서 추출한 패널](../public/data/neighborhood.webp) |
 
-왼쪽 위부터 가로 순서로 [Mapillary miguel_andrade와 deniscarriere, LittleT889, Michael Comella의 사진](../DATA.md#거리-사진을-외벽에-매핑하는-과정)을 사용했다. 오른쪽에는 [Wikimedia Commons의 LERK, lazy fri13th, Seoul Institute, LittleT889의 사진](../DATA.md#다른-건물의-외벽과-옥상-재질)을 사용했다. 원본을 자르고 원근과 크기를 조정한 각 패널의 라이선스는 해당 출처에 기재했다.
+왼쪽 위부터 가로 순서로 [Mapillary miguel_andrade와 deniscarriere, LittleT889, Michael Comella, 안우석의 사진](../DATA.md#거리-사진을-외벽에-매핑하는-과정)을 사용했다. 오른쪽에는 [Wikimedia Commons의 LERK, lazy fri13th, Seoul Institute, LittleT889의 사진](../DATA.md#다른-건물의-외벽과-옥상-재질)을 사용했다. 원본을 자르고 원근과 크기를 조정한 각 패널의 라이선스는 해당 출처에 기재했다.
 
 **양재동 상가의 가로 창은 자동으로 찾았다.** `npm run facades`를 실행하면 [OpenCV 검출기](../scripts/auto_facades.py)가 같은 간격으로 반복되는 창의 밝기를 비교하고, 나무가 가린 구역을 피해서 보정할 네 점을 선택한다.
 
@@ -343,7 +343,27 @@ mirror.position.y = 2 * riverLevel - camera.position.y
 
 [워커](../src/mesh.worker.ts)는 지붕 외곽선을 425m 크기 타일로 묶는다. 카메라에 가까운 타일부터 최대 8개씩 요청해 난간과 설비를 생성한다. [렌더러](../src/roofMeshes.ts)는 타일 중심이 약 1,375m 이내에 있을 때 표시하고 2,000m 밖으로 나가면 GPU 버퍼를 해제한다. 서초구 전체로 축소할 때도 설비를 해제한다.
 
-외벽과 재질은 WebP 세 장으로 묶어 약 593KiB를 사용한다. 방배동과 대법원 옥상 사진은 각 지역에 접근할 때만 읽는다. 웹에서 파일을 불러올 수 없을 때도 기본 건물은 남는다. 오프라인 HTML은 실행 전부터 원본 데이터를 포함하며 필요한 시점에 텍스처를 만든다.
+외벽과 재질은 WebP 세 장으로 묶어 약 601KiB를 사용한다. 방배동과 대법원 옥상 사진은 각 지역에 접근할 때만 읽는다. 웹에서 파일을 불러올 수 없을 때도 기본 건물은 남는다. 오프라인 HTML은 실행 전부터 원본 데이터를 포함하며 필요한 시점에 텍스처를 만든다.
+
+## 촬영 방향과 화각을 지도에서 확인하기
+
+[잠원동 주민센터에서 열기](https://barmi.github.io/seocho-3d-astra/?photo=43683414) · [반포2동 주민센터에서 열기](https://barmi.github.io/seocho-3d-astra/?photo=43683409) · [수집 방법과 계산식](../DATA.md#거리-사진-수집과-검증)
+
+거리 사진을 어느 벽에 붙일지 판단하려면 사진 속 건물이 촬영자에게서 어느 방향에 있었는지 알아야 한다. KartaView에서 찾은 서초구 사진 539장은 화각 필드가 모두 0이었다. 다른 경로로 Wikimedia Commons에서 촬영 방향, GPS 좌표, 35mm 환산 초점거리가 남아 있는 사진을 찾았다. 외관과 도로가 보이는 사진 20장을 골라 원본을 다시 검증했다.
+
+![3D 화면에서 잠원동 주민센터를 향해 펼쳐진 추정 수평 화각](making-of/photo-jamwon.jpg)
+
+[잠원동 주민센터 사진](https://commons.wikimedia.org/?curid=43683414) © 안우석 · [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). 화면에는 축소한 사진과 원근·밝기를 보정한 유리창 패널이 보인다.
+
+1. 2014년 6월 13일 촬영한 이 사진에 기록된 자북 기준 방향은 183.16°다. 그날 촬영 위치의 자기편각 약 −8.05°를 더하면 진북 기준 175.11°가 된다.
+2. 가로 3,264px, 세로 2,448px에 35mm 환산 초점거리는 30mm다. 가로 화각은 약 59.96°로 추정했다. 지도 위 황색 점에서 양쪽으로 약 30°씩 펼쳐진 부채꼴이 이 범위다. 카메라를 돌려도 촬영 방향은 고정된다.
+3. 부채꼴 안에서 OpenCV가 검출한 창 패널의 좌우와 중앙을 지나는 선이 모두 같은 건물의 같은 면에 먼저 닿았다. 해당 면에만 두 층의 창 패턴을 반복했다. 출입구와 간판은 재현하지 않았다. 추가 사진 20장 중 나머지 19장은 반복되는 창 조건을 통과하지 못해 비교용으로 남겼다.
+
+| 강남역 일대의 지도 오버레이 | 모바일 거리 사진 |
+| --- | --- |
+| ![강남역과 교대역 사이의 주요 도로를 표시한 확장 미니맵](making-of/map-expanded.jpg) | ![휴대폰에서 잠원동 사진과 추정 화각을 확인하는 화면](making-of/photo-jamwon-mobile.jpg) |
+
+[지도 데이터](../scripts/map_overlay.py)는 도로와 한강 수면을 3D 모델과 같은 좌표계로 저장했다. [미니맵](../src/streetMap.ts)은 북쪽을 위로 고정하고 파란 화살표를 현재 시선에 맞춘다. 3D 화면에서는 지명과 도로명을 카메라에 투영한 뒤 버튼이나 다른 지명과 겹치면 생략한다. 왼쪽 아래 미니맵을 펼쳐 원하는 교차로를 누르면 그 위치로 이동한다.
 
 ## 도로를 지형과 연결하기
 
@@ -394,7 +414,7 @@ JS
 | 확인할 내용 | 실행 방법 |
 | --- | --- |
 | 뷰어 동작 | `npm test`로 Google Chrome에서 지도 데이터, 여섯 시점, 세 시간대, 모델 전환과 로드 실패, 가상 GPS와 방향 센서, 터치와 오프라인 실행을 검사한다. |
-| 대표 화면 | `GALLERY=1 npm test`는 대표 이미지 5장과 GT타워의 기본·상세 비교 2장, 옥상과 거리 사진 적용 예시 6장을 갱신한다. 나머지 그림은 별도 촬영본이다. |
+| 대표 화면 | `GALLERY=1 npm test`는 대표 이미지 5장과 GT타워의 기본·상세 비교 2장, 옥상과 거리 사진 적용 예시 6장, 미니맵과 화각 예시 3장을 갱신한다. 나머지 그림은 별도 촬영본이다. |
 | 오프라인 | `npm run offline`이 스크립트, 폰트, 텍스처와 지형 데이터를 `offline/seocho-3d.html`에 포함한다. |
 | 배포 | `main`에 푸시하면 [GitHub Actions](../.github/workflows/pages.yml)가 `npm ci`와 `npm run build`를 실행하고 `dist/`만 GitHub Pages에 배포한다. |
 

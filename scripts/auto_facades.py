@@ -14,6 +14,7 @@ import numpy as np
 import requests
 from shapely import LineString, Point, Polygon, STRtree
 from source import CACHE, EAST, LAT, LON, OUT, SOUTH
+from street_cameras import reviewed
 
 ARCHIVE = "https://huggingface.co/datasets/osv5m/osv5m/resolve/cff33609b56b54d8743b7ee7a416eb8433e9a681/images/"
 
@@ -46,6 +47,13 @@ def photos(manifest):
                     raise ValueError("Image changed for " + key)
                 file.write_bytes(response.content)
         yield key, file, locations[key], entry
+    for page_id, file, camera in reviewed():
+        yield (
+            "wc" + page_id,
+            file,
+            local(camera["longitude"], camera["latitude"]),
+            camera,
+        )
     if manifest:
         for key, entry in json.loads(manifest.read_text()).items():
             if not key.isdigit() or key in entries:
@@ -283,7 +291,7 @@ def main():
                 continue
             report[old["id"]] = "lower-score"
         report[key] = "selected"
-        name = "osv-" + key
+        name = "street-" + key if key.startswith("wc") else "osv-" + key
         if path != CACHE / (name + ".jpg"):
             (CACHE / (name + ".jpg")).write_bytes(content)
         selected[face] = (
@@ -303,7 +311,14 @@ def main():
                 },
             },
         )
-    data = [v for _, v in sorted(selected.values(), key=lambda pair: -pair[0])]
+    # Keep existing OSV panels first to preserve their slot numbers.
+    data = [
+        v
+        for _, v in sorted(
+            selected.values(),
+            key=lambda pair: (pair[1]["id"].startswith("wc"), -pair[0]),
+        )
+    ]
     (CACHE / "auto-fronts.json").write_text(
         json.dumps({"selected": data, "report": report}, indent=2) + "\n"
     )

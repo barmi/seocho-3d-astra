@@ -1,3 +1,4 @@
+import type { StreetCamera } from './streetCameras'
 import { Vector3, type PerspectiveCamera } from 'three'
 import { clamp } from './data'
 import { type Fix } from './location'
@@ -221,6 +222,42 @@ function marker(c: Context, w: number, h: number, m: number, v: View, fix?: Fix)
   caption(c, meters >= 1000 ? meters / 1000 + ' km' : meters + ' m', 13 + meters / m / 2, h - 21, 'white')
 }
 
+// Project the recorded azimuth and horizontal field of view, independent of orbit yaw.
+// Radius is illustrative, not a measurement of the distance to the facade.
+function sector(
+  c: Context,
+  photo: StreetCamera,
+  radius: number,
+  project: (x: number, z: number) => number[] | undefined,
+) {
+  const start = project(photo.x, photo.z)
+  if (!start) return
+  const arc = new Path2D()
+  arc.moveTo(start[0], start[1])
+  for (let i = 0; i <= 32; i++) {
+    const angle = (photo.heading + photo.hfov * (i / 32 - 0.5)) * rad
+    const p = project(photo.x + radius * Math.sin(angle), photo.z - radius * Math.cos(angle))
+    if (!p) return
+    arc.lineTo(p[0], p[1])
+  }
+  arc.closePath()
+  c.save()
+  c.fillStyle = '#ffb12a23'
+  c.strokeStyle = '#ffdc85'
+  c.lineWidth = 2
+  c.shadowColor = '#31230b99'
+  c.shadowBlur = 3
+  c.fill(arc)
+  c.stroke(arc)
+  c.beginPath()
+  c.arc(start[0], start[1], 5, 0, Math.PI * 2)
+  c.fillStyle = '#ffb12a'
+  c.strokeStyle = 'white'
+  c.fill()
+  c.stroke()
+  c.restore()
+}
+
 export function streetMap(
   boundary: number[],
   ground: (x: number, z: number) => number,
@@ -233,7 +270,9 @@ export function streetMap(
   const plain = document.querySelector<HTMLElement>('#map')!
   const mini = document.querySelector<HTMLCanvasElement>('#street-map')!
   const overlay = document.querySelector<HTMLCanvasElement>('#map-labels')!
-  const controls = document.querySelectorAll<HTMLElement>('header, .gps, aside, .location, nav, footer')
+  const controls = document.querySelectorAll<HTMLElement>(
+    'header, .gps, aside, .location, nav, footer, #camera-card',
+  )
   const point = new Vector3()
   let map: Atlas | undefined
   let centerX = 0,
@@ -271,14 +310,14 @@ export function streetMap(
     }
     move(centerX + (e.clientX - r.left - r.width / 2) * m, centerZ + (e.clientY - r.top - r.height / 2) * m)
   }
-  return (camera: PerspectiveCamera, v: View, fix?: Fix) => {
+  return (camera: PerspectiveCamera, v: View, fix?: Fix, photo?: StreetCamera) => {
     if (!map || inset.hidden) return
     const w = mini.clientWidth,
       h = mini.clientHeight
     if (!w || !h) return
     centerX = v.x
     centerZ = v.z
-    m = clamp(v.d / 144, 2.5, 86)
+    m = clamp(v.d / 144, photo ? 0.85 : 2.5, 86)
     const c = prepare(mini, w, h)
     base(c, map, v, w, h, m)
     const range = Math.max(w * m, h * m, 1.75 * v.d)
@@ -308,6 +347,7 @@ export function streetMap(
       (x, z) => [w / 2 + (x - v.x) / m, h / 2 + (z - v.z) / m],
       true,
     )
+    if (photo) sector(c, photo, 40, (x, z) => [w / 2 + (x - v.x) / m, h / 2 + (z - v.z) / m])
     marker(c, w, h, m, v, fix)
     const avoid = Array.from(controls, (el) => {
       const r = el.getBoundingClientRect()
@@ -315,8 +355,17 @@ export function streetMap(
     })
     if (fix)
       avoid.push([innerWidth / 2 - 25, innerHeight / 2 - 25, innerWidth / 2 + 25, innerHeight / 2 + 25])
+    const canvas = prepare(overlay, innerWidth, innerHeight)
+    if (photo) {
+      const y = Math.max(5, ground(photo.x, photo.z)) + 2
+      sector(canvas, photo, 38, (x, z) => {
+        point.set(x, y, z).project(camera)
+        if (Math.abs(point.z) > 1) return
+        return [((1 + point.x) * innerWidth) / 2, ((1 - point.y) * innerHeight) / 2]
+      })
+    }
     const names = labels(
-      prepare(overlay, innerWidth, innerHeight),
+      canvas,
       nearby,
       innerWidth,
       innerHeight,

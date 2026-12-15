@@ -790,3 +790,130 @@ dialog form button {
     display: none;
   }
 }
+
+#cameras {
+  gap: 7px;
+  border-radius: 23px;
+  min-height: 42px;
+  padding: 0 15px;
+  font-size: 14px;
+  font-weight: 600;
+}
+#cameras[aria-expanded='true'] {
+  background: var(--blue);
+}
+#camera-card {
+  pointer-events: auto;
+  position: absolute;
+  top: 86px;
+  right: calc(var(--gutter) + 74px);
+  width: 276px;
+  border-radius: 18px;
+  padding: 8px;
+  font-size: 12px;
+}
+.camera-actions {
+  display: flex;
+  align-items: center;
+  padding-bottom: 6px;
+}
+.camera-actions button {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+}
+.camera-actions select {
+  min-width: 0;
+  flex: 1;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 670;
+  color: white;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  text-align: center;
+}
+.camera-actions option {
+  background: #192d43;
+}
+#camera-card img {
+  display: block;
+  width: 100%;
+  height: 178px;
+  background: #102135;
+  border-radius: 11px;
+  object-fit: contain;
+}
+.camera-meta {
+  display: grid;
+  gap: 4px;
+  padding: 9px 5px 4px;
+  font-variant-numeric: tabular-nums;
+}
+.camera-meta strong {
+  font-size: 13px;
+  color: #ffda96;
+}
+.camera-meta time {
+  font-size: 12px;
+}
+.camera-meta a {
+  font-size: 11px;
+  color: #cbe9ff;
+  text-underline-offset: 2px;
+}
+@media (max-width: 850px), (max-height: 580px) {
+  #cameras {
+    font-size: 13px;
+    min-height: 40px;
+    padding: 0 12px;
+  }
+  #camera-card:not([hidden]) {
+    display: grid;
+    grid-template-columns: 34% 1fr;
+    width: min(350px, 100vw - 28px);
+    top: 136px;
+    left: var(--gutter);
+    border-radius: 14px;
+    padding: 6px;
+  }
+  .camera-actions {
+    grid-column: span 2;
+  }
+  #camera-card img {
+    height: 86px;
+  }
+  .camera-meta {
+    align-content: center;
+    padding: 2px 0 2px 9px;
+  }
+  .camera-meta strong {
+    font-size: 12px;
+  }
+  .camera-meta time,
+  .camera-meta a {
+    font-size: 10px;
+  }
+}
+@media (max-width: 730px) {
+  #camera-card:not([hidden]) {
+    top: 118px;
+  }
+  #heading:not([hidden]) + #cameras span {
+    display: none;
+  }
+}
+@media (max-height: 580px) and (min-width: 650px) {
+  #camera-card:not([hidden]) {
+    left: auto;
+    right: calc(var(--gutter) + 57px);
+    top: 65px;
+    width: 302px;
+  }
+}
+@media (max-height: 680px) {
+  #inset.large {
+    height: min(36vh, 232px);
+  }
+}
