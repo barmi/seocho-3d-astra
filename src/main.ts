@@ -313,7 +313,7 @@ async function main() {
     camera.lookAt(target)
     camera.near = Math.max(1, d * 0.00088)
     camera.updateProjectionMatrix()
-    env.draw(camera, target, now / 1000, dirty)
+    env.draw(camera, target, now / 1000, dirty, !!flight)
     if (dirty) {
       $('#north svg').style.transform = 'rotate(' + yaw + 'deg)'
       $('#north text').setAttribute('transform', 'rotate(' + -yaw + ' 24 7)')

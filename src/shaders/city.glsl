@@ -1,4 +1,28 @@
 uniform sampler2D facade;
+uniform samplerCube cityEnvironment;
+
+// GGX normal distribution, Smith visibility and Schlick Fresnel. Decode probe
+// colors before mixing radiance, then return to the scene's display space.
+vec3 specularSurface(vec3 n,vec3 view,vec3 f0,float roughness) {
+  vec3 h=normalize(view+sun);
+  float nv=max(dot(n,view),.001),nl=sat(dot(n,sun)),nh=sat(dot(n,h));
+  float a=roughness*roughness,a2=a*a;
+  float d=nh*nh*(a2-1.)+1.;
+  float distribution=a2/(3.14159265*d*d);
+  float k=(roughness+1.)*(roughness+1.)*.125;
+  float visibility=.25/((nv*(1.-k)+k)*(nl*(1.-k)+k));
+  vec3 F=f0+(1.-f0)*pow(1.-sat(dot(view,h)),5.);
+  vec3 sunSpec=F*distribution*visibility*nl*diffuseLight*shadow(world+n*.92);
+  vec3 reflected=textureLod(cityEnvironment,reflect(-view,n),roughness*5.).rgb;
+  vec3 fresnel=f0+(max(vec3(1.-roughness),f0)-f0)*pow(1.-sat(nv),5.);
+  vec3 radiance=reflected*reflected*fresnel+min(sunSpec,vec3(1.8));
+  return sqrt(max(vec3(0.),radiance));
+}
+vec3 windowEmission(float pick,float vertical,float distant,float mask) {
+  float lamp=smoothstep(.64,.78,pick)*step(.16,vertical);
+  lamp=mix(lamp,.24,distant*.62);
+  return mix(vec3(1.,.65,.275),vec3(.77,.9,1.),step(.83,vertical))*lamp*night*mask*.97;
+}
 varying vec2 coord;
 varying vec3 info;
 
@@ -57,19 +81,19 @@ vec3 wall(vec3 n, float type, float seed){
   float occlusion=.67+.33*smoothstep(0.,min(7.,info.z*.75),coord.y);
   vec3 c=lit(albedo,n,occlusion);
   if(glass){
-    vec3 reflection=mix(vec3(.108,.197,.233),vec3(.52,.704,.843),smoothstep(-.65,.36,ref.y));
-    float clouds=noise(ref.xz*7.+world.y*.006);
-    float tint=.45+seed*.16;
-    if(type==15.) tint=.81;
+    // Small differences between panes break up perfectly straight reflections.
+    vec3 axis=normalize(vec3(n.z,0.,-n.x)+vec3(.00001));
+    vec3 normal=normalize(n+(.014*axis*(vertical-.5)+vec3(0.,.012*(pick-.5),0.))*(1.-distant));
+    float roughness=mix(.16,.32,seed)+.18*distant;
+    vec3 coat=specularSurface(normal,-ray,vec3(.062,.091,.12),roughness);
+    float glassWeight=(.22+.78*windowMask)*(1.-.32*distant);
+    c=c*(1.-.31*glassWeight)+coat*glassWeight*1.19;
+    if(type==15. && st.y<.12)c+=ambientLight*.36;
     if(type==16.) {
       float zone=mod(floor(coord.y/12.),2.);
-      reflection+=vec3(.005,.09,.091);
       c+=ambientLight*.092*zone;
       if(mod(coord.y,12.)>11.3 || (st.y<.13 && zone>.5)) c*=.55;
     }
-    float reflectance=tint*(.25+.75*windowMask)*(.76+.34*clouds);
-    c+=reflection*reflectance*ambientLight;
-    if(type==15. && st.y<.12)c+=ambientLight*.36;
   }
   if(type==16.) {
     // The two panels are adjacent in the atlas. Continuous derivatives keep the
@@ -83,12 +107,11 @@ vec3 wall(vec3 n, float type, float seed){
     vec3 wallPhoto=lit(min(tint,vec3(.72)),n,occlusion);
     c=mix(c,wallPhoto,.64*mix(1.,.42,night)) + light*night*vec3(.48,.40,.22);
   }
-  float glint=pow(max(dot(sun,ref),0.),60.);
-  c+=windowMask*(glass?.26:.12)*pane*ambientLight;
-  c+=windowMask*diffuseLight*(glint*.84+.075*gradient);
-  float lamp=smoothstep(.64,.78,pick)*step(.16,vertical);
-  lamp=mix(lamp,.24,distant*.62);
-  c+=mix(vec3(1.,.65,.275),vec3(.77,.9,1.),step(.83,vertical))*lamp*night*bars*windowMask*.97;
+  if(!glass) {
+    float glint=pow(sat(dot(sun,ref)),60.);
+    c+=windowMask*(.12*pane*ambientLight+diffuseLight*(glint*.84+.075*gradient));
+  }
+  c+=windowEmission(pick,vertical,distant,bars*windowMask);
   if(type==6.) c+=night*(.38+.24*st.y)*(.54+.46*cos(vec3(0.,2.,4.)+seed*5.));
   return c;
 }
@@ -128,6 +151,10 @@ void main(){
               seed<.78?vec3(.75,.28,.115):vec3(.52,.568,.61);
     if(info.z<.5 && coord.y>.54)body=vec3(.16,.22,.27);
     c=lit(body,n,1.)+night*(seed>.5?vec3(1.,.78,.49):vec3(.95,.155,.03));
+  } else if(kind==8. || kind==17.) {
+    vec3 view=normalize(cameraPosition-world);
+    vec3 metal=vec3(.54,.57,.61);
+    c=.32*lit(metal,n,.93)+.72*specularSurface(n,view,metal,.32+.22*seed);
   } else if(kind==14.) {
     c=lit(info.z>3.?vec3(.225,.32,.315):vec3(.57,.50,.41),n,1.);
   } else {

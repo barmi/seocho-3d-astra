@@ -1,5 +1,7 @@
 import * as T from 'three'
 import { balconies } from './balconies'
+import { cityProbe } from './reflections'
+import proxy from './shaders/probe.glsl?raw'
 import CityWorker from './mesh.worker?worker&inline'
 import common from './shaders/common.glsl?raw'
 import sky from './shaders/sky.glsl?raw'
@@ -146,6 +148,7 @@ export async function createScene(renderer: T.WebGLRenderer, progress: (ratio: n
   const light = new T.OrthographicCamera(-1500, 1500, 1500, -1500, 10, 9000)
   const mirror = new T.PerspectiveCamera()
   const uniforms = {
+    cityEnvironment: { value: null as T.CubeTexture | null },
     sun: { value: new T.Vector3() },
     skyTop: { value: new T.Vector3() },
     haze: { value: new T.Vector3() },
@@ -168,6 +171,7 @@ export async function createScene(renderer: T.WebGLRenderer, progress: (ratio: n
     useMirror: { value: 0 },
   }
   let needsShadow = true
+  let probe: ReturnType<typeof cityProbe> | undefined
   function setWeather(i: number) {
     const m = weather[i]
     for (const k of ['sun', 'skyTop', 'haze', 'diffuseLight', 'ambientLight'] as const)
@@ -176,6 +180,7 @@ export async function createScene(renderer: T.WebGLRenderer, progress: (ratio: n
     uniforms.mist.value = m.mist
     uniforms.night.value = m.night
     needsShadow = true
+    probe?.invalidate()
   }
   setWeather(0)
   const finish = finishingPass(renderer, uniforms.night)
@@ -213,6 +218,9 @@ export async function createScene(renderer: T.WebGLRenderer, progress: (ratio: n
     new T.Mesh(groundGeometry(samples, 25), terrainMat),
     new T.Mesh(groundGeometry(horizon, 100, true), terrainMat),
   )
+  probe = cityProbe(renderer, dome, terrainMat, material(proxy, cityVertex))
+  const skyProbe = probe
+  uniforms.cityEnvironment.value = skyProbe.texture
   const buildingMat = material(city, cityVertex)
   const water = new T.Mesh(new T.BufferGeometry(), material(river))
   const meshes: T.Mesh[] = []
@@ -234,6 +242,7 @@ export async function createScene(renderer: T.WebGLRenderer, progress: (ratio: n
         return
       }
       const geometry = batchGeometry(data)
+      if (data.kind === 'building') skyProbe.add(geometry)
       if (data.kind === 'water') {
         water.geometry = geometry
         scene.add(water)
@@ -282,7 +291,13 @@ export async function createScene(renderer: T.WebGLRenderer, progress: (ratio: n
   const dir = new T.Vector3()
   const cameraFrustum = new T.Frustum()
   const matrix = new T.Matrix4()
-  function draw(camera: T.PerspectiveCamera, focus: T.Vector3, seconds: number, renew: boolean) {
+  function draw(
+    camera: T.PerspectiveCamera,
+    focus: T.Vector3,
+    seconds: number,
+    renew: boolean,
+    inFlight = false,
+  ) {
     uniforms.clock.value = seconds
     const dist = camera.position.distanceTo(focus)
     camera.updateMatrixWorld()
@@ -323,6 +338,7 @@ export async function createScene(renderer: T.WebGLRenderer, progress: (ratio: n
         renderer.setRenderTarget(null)
         needsShadow = false
       }
+      if (!inFlight) skyProbe.update(focus, ground(focus.x, focus.z))
       border.visible = dist > 5800
       cameraFrustum.setFromProjectionMatrix(
         matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),
