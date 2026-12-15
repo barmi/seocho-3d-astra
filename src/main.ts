@@ -67,6 +67,8 @@ function preset(index: number) {
 }
 const state = preset(1) as Record<'x' | 'z' | 'd' | 'yaw' | 'pitch' | 'lift', number>
 const focusViews = new Map([
+  ['junction', { index: 2, pose: { x: 651, z: -3094, d: 185, yaw: 14, pitch: 78, lift: 2 } }],
+  ['ramps', { index: 1, pose: { x: -1850, z: -4340, d: 415, yaw: -13, pitch: 58, lift: 3 } }],
   ['hive', { index: 2, pose: { x: 420, z: -3869, d: 139, yaw: -40, pitch: 29, lift: 35 } }],
   ['arirang', { index: 3, pose: { x: -1031, z: -981, d: 105, yaw: 8, pitch: 14, lift: 19 } }],
   ['yangjae-shop', { index: 4, pose: { x: 1144, z: -518, d: 82, yaw: -135, pitch: 45, lift: 10 } }],

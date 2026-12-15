@@ -201,14 +201,20 @@ void main(){
     float lanes=abs(info.z);
     float edge=min(coord.x,lanes-coord.x);
     float dist=abs(fract(coord.x+.5)-.5);
-    float aa=max(.008,fwidth(coord.x)*.55);
-    float line=(1.-smoothstep(.013-aa,.025+aa,dist))*step(.42,fract(coord.y));
-    float side=1.-smoothstep(.005-aa,.04+aa,abs(edge-.085));
-    vec3 asphalt=vec3(.29,.30,.312)*(.83+.28*seed+.12*noise(world.xz*1.05));
-    vec3 stripe=info.z<0. && abs(coord.x-lanes*.5)<.1?vec3(.96,.69,.26):vec3(.9);
-    if(lanes<1.1)line=0.;
-    c=lit(mix(asphalt,stripe,max(side,line)*.82),vec3(0,1,0),1.);
-    c+=night*vec3(.96,.54,.19)*(.19+.6*side)*min(1.,lanes*.4);
+    float aa=max(.006,fwidth(coord.x)*.52);
+    float aaY=clamp(fwidth(coord.y),.006,.4);
+    float dash=1.-smoothstep(.205-aaY,.205+aaY,abs(fract(coord.y)-.5));
+    float line=(1.-smoothstep(.021-aa,.021+aa,dist))*dash;
+    float stripe=1.-smoothstep(.021-aa,.021+aa,abs(edge-.07));
+    vec3 asphalt=vec3(.281,.295,.312)*(.91+.095*noise(world.xz*1.8)+.08*noise(world.xz*.04));
+    float weight=(1.-smoothstep(.08,.46,aa))*smoothstep(.1,.62,seed);
+    if(lanes<1.1)weight=0.;
+    bool centre=info.z<0. && abs(coord.x-lanes*.5)<.15 && lanes>1.;
+    if(centre)line=1.-smoothstep(.027-aa,.027+aa,abs(coord.x-lanes*.5));
+    vec3 paint=centre?vec3(.94,.669,.216):vec3(.91,.90,.83);
+    float markings=max(line*smoothstep(.11,.18,edge),stripe);
+    c=lit(mix(asphalt,paint,markings*weight*.91),vec3(0,1,0),1.);
+    c+=night*vec3(.96,.54,.19)*(.19+.6*stripe*weight)*min(1.,lanes*.4);
   } else if(kind==12.) {
     vec3 body=seed<.40?vec3(.9,.914,.91):seed<.7?vec3(.16,.18,.21):
               seed<.78?vec3(.75,.28,.115):vec3(.52,.568,.61);

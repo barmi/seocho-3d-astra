@@ -12,6 +12,10 @@
 | [강남역과 삼성 서초사옥](docs/gangnam.jpg) | [서초구 경계](docs/district.jpg) |
 | ![강남역](docs/gangnam.jpg) | ![서초구 전체](docs/district.jpg) |
 
+## 도로 살펴보기
+
+[강남역 사거리](https://barmi.github.io/seocho-3d-astra/?landmark=junction)와 [반포대교 남단](https://barmi.github.io/seocho-3d-astra/?landmark=ramps)에서 도로 연결부를 살펴볼 수 있습니다. [노면과 차선 개선 전후](docs/MAKING_OF.md#도로를-지형과-연결하기)에서는 같은 시점의 화면을 비교합니다.
+
 ## 옥상 살펴보기
 
 [옥상과 외벽 개선 전후를 같은 위치에서 비교하기](docs/MAKING_OF.md#옥상과-거리-사진을-실제-건물에-맞추기)

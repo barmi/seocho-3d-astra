@@ -1,47 +1,31 @@
+import { roadNetwork, roadPath, asphalt } from './roads'
 import assigned from './fronts.json'
 import { roofLayout, type RoofSpec } from './roofLayout'
 // Build independent spatial batches off the main thread. Units in the upload are metres.
 import { Mesh, structure, landmark } from './architecture'
-import { type Building, type Road, type City, elevation, random, riverLevel } from './data'
+import { type Building, type Road, type City, elevation, triangleElevation, random, riverLevel } from './data'
 
 const rand = random(890)
 let ground: ReturnType<typeof elevation>
-type Point = [number, number]
+let roadNodes: ReturnType<typeof roadNetwork>
+let surface: ReturnType<typeof triangleElevation>
 type Vertex = [number, number, number]
 const tile = 850
 
 function street(mesh: Mesh, [lanes, width, bridge, oneway, pts]: Road) {
   const walkway = width === 25 && Math.hypot(pts[0] / 4 + 2180, pts[1] / 4 + 4670) < 138
   if (walkway) width = 46
-  const half = width / 20,
-    seed = rand(),
+  const seed = rand(),
+    half = width / 20,
     raised = bridge > 0 || walkway
-  let length = 0
-  const points: Point[] = []
-  for (let i = 0; i < pts.length; i += 2) {
-    const x = pts[i] / 4,
-      z = pts[i + 1] / 4
-    if (i) {
-      const [a, b] = points[points.length - 1]
-      const d = Math.hypot(x - a, z - b)
-      if (d < 0.3) continue
-      length += d
-      const steps = Math.ceil(d / (raised ? 26 : 19))
-      for (let k = 1; k < steps; k++) points.push([a + ((x - a) * k) / steps, b + ((z - b) * k) / steps])
-    }
-    points.push([x, z])
-  }
+  const points = roadPath(pts, half, raised, roadNodes)
   if (points.length < 2) return
-  const start = ground(...points[0]),
-    end = ground(...points[points.length - 1])
+  const length = points.at(-1)!.s
+  const start = surface(points[0].x, points[0].z),
+    end = surface(points.at(-1)!.x, points.at(-1)!.z)
   const at = (i: number, d: number, y: number): Vertex => {
-    const [x, z] = points[i],
-      a = points[Math.max(i - 1, 0)],
-      b = points[Math.min(points.length - 1, i + 1)]
-    const dx = b[0] - a[0],
-      dz = b[1] - a[1],
-      s = d / (Math.hypot(dx, dz) || 1)
-    return [x - dz * s, y, z + dx * s]
+    const { x, z, leftX, leftZ } = points[i]
+    return [x + (leftX * d) / half, y, z + (leftZ * d) / half]
   }
   let dist = 0,
     last = 0,
@@ -51,7 +35,7 @@ function street(mesh: Mesh, [lanes, width, bridge, oneway, pts]: Road) {
     if (walkway) return 7.55
     if (bridge === 5) return 25.6
     if (bridge === 4) return 9.6 + 3 * Math.max(0, 1 - Math.abs(dist / length - 0.54) * 9)
-    const y = ground(...points[i])
+    const y = surface(points[i].x, points[i].z)
     if (raised) {
       const t = dist / length
       const m = Math.min(1, dist / 62, (length - dist) / 62)
@@ -60,30 +44,32 @@ function street(mesh: Mesh, [lanes, width, bridge, oneway, pts]: Road) {
         start * (1 - t) + end * t + m * (length > 380 ? 10 : Math.min(7, bridge * 3.5)),
       )
     }
-    return y + 0.32 + Math.min(half * 0.045, 0.65)
+    return y + 0.18 + lanes * 0.005
   }
   last = elevationAt(0)
   for (let i = 1; i < points.length; i++) {
-    const [x, z] = points[i - 1],
-      [xx, zz] = points[i]
+    const { x, z } = points[i - 1],
+      { x: xx, z: zz } = points[i]
     const len = Math.hypot(xx - x, zz - z),
       dx = (xx - x) / len,
       dz = (zz - z) / len
     const prev = dist
     dist += len
     const y = elevationAt(i)
-    mesh.quad(
-      at(i - 1, -half, last),
-      at(i - 1, half, last),
-      at(i, half, y),
-      at(i, -half, y),
-      9,
-      seed,
-      oneway ? lanes : -lanes,
-      lanes,
-      dist * 0.1,
-      prev * 0.1,
-    )
+    if (!raised) asphalt(mesh, surface, points[i - 1], points[i], oneway ? lanes : -lanes)
+    else
+      mesh.quad(
+        at(i - 1, -half, last),
+        at(i - 1, half, last),
+        at(i, half, y),
+        at(i, -half, y),
+        9,
+        1000,
+        oneway ? lanes : -lanes,
+        lanes,
+        dist * 0.1,
+        prev * 0.1,
+      )
     if (raised && width >= 40) {
       for (const side of [-half, half]) {
         mesh.quad(
@@ -110,19 +96,10 @@ function street(mesh: Mesh, [lanes, width, bridge, oneway, pts]: Road) {
       while (car < dist) {
         const t = (car - prev) / len,
           offset = half * (((Math.floor(rand() * lanes) + 0.5) * 2) / lanes - 1)
-        const cy = last * (1 - t) + y * t
-        mesh.box(
-          x + t * len * dx - dz * offset,
-          z + t * len * dz + dx * offset,
-          cy,
-          4.35,
-          1.83,
-          1.46,
-          dx,
-          dz,
-          12,
-          rand(),
-        )
+        const cx = x + t * len * dx - dz * offset,
+          cz = z + t * len * dz + dx * offset
+        const cy = raised ? last * (1 - t) + y * t : surface(cx, cz) + 0.18 + lanes * 0.005
+        mesh.box(cx, cz, cy, 4.35, 1.83, 1.46, dx, dz, 12, rand())
         car += 11 + (rand() * 68) / lanes
       }
     }
@@ -221,6 +198,9 @@ self.onmessage = ({ data }: { data: Command }) => {
     const coords = new Float32Array(tile.vertices)
     postMessage({ kind: 'orthophoto', name: tile.name, coords }, { transfer: [coords.buffer] })
   }
+  surface = triangleElevation(data.dem)
+  roadNodes = roadNetwork(city.roads)
   batchByTile(city.roads, (r) => r[4], street, 'road')
+  roadNodes.clear()
   postMessage({ kind: 'end', boundary: city.boundary, tiles: [...roofJobs.keys()] })
 }
