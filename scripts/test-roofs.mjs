@@ -24,3 +24,22 @@ for (let n = 0; n < 100; n++) {
   }
 }
 console.log('PASS: repeatable equipment placement, outer boundary and courtyard clearance')
+
+const { Mesh, structure } = await import('../src/architecture.ts')
+for (const type of [2, 3]) {
+  const m = new Mesh()
+  structure(m, [0, 132, 0, 4, courtyard, type], () => 8, 0.37, roofLayout)
+  assert.equal(m.roofParts.length, 0)
+  assert.ok(m.vertices.every(Number.isFinite))
+  const heights = m.vertices.filter((_, i) => i % 8 === 1)
+  assert.ok(Math.abs(Math.max(...heights) - 21.2) < 0.001)
+  let area = 0
+  for (let j = 0; j < m.indices.length; j += 3) {
+    const [a, b, c] = m.indices.slice(j, j + 3).map((i) => i * 8)
+    const v = m.vertices
+    if (v[a + 5] === 18)
+      area += Math.abs((v[b] - v[a]) * (v[c + 2] - v[a + 2]) - (v[b + 2] - v[a + 2]) * (v[c] - v[a])) / 2
+  }
+  assert.ok(Math.abs(area - (40 * 30 - 16 * 14)) < 0.001)
+}
+console.log('PASS: roof ridge height, footprint area and courtyard preservation')

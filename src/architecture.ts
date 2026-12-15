@@ -199,9 +199,78 @@ function glassTower(
   mesh.box(cx, cz, groundY + h, 17, 10, 3, 0.939, -0.344, 8, 0.8)
 }
 
+// Split each triangle at the ridge. This preserves concavities and interior rings.
+function pitchedRoof(
+  mesh: Mesh,
+  rings: number[][],
+  dx: number,
+  dz: number,
+  top: number,
+  height: number,
+  tile: boolean,
+  seed: number,
+) {
+  const xy = rings.flat(),
+    holes: number[] = []
+  for (let n = 1, k = 0; n < rings.length; n++) holes.push((k += rings[n - 1].length / 2))
+  const pos: Vertex[] = []
+  for (let i = 0; i < xy.length; i += 2) pos.push([xy[i] / 4, 0, xy[i + 1] / 4])
+  const across = ([x, , z]: Vertex) => -x * dz + z * dx
+  const distances = pos.map(across)
+  const low = Math.min(...distances),
+    high = Math.max(...distances)
+  const mid = (low + high) / 2,
+    span = Math.max(0.1, high - low)
+  const rise = Math.min(3.6, height * 0.23, span * 0.215)
+  const eaves = top - rise
+  const split = (a: Vertex, b: Vertex): Vertex => {
+    const t = (mid - across(a)) / (across(b) - across(a))
+    return [a[0] + t * (b[0] - a[0]), top, a[2] + t * (b[2] - a[2])]
+  }
+  for (const p of pos) p[1] = top - (rise * 2 * Math.abs(across(p) - mid)) / span
+  const triangles = earcut(xy, holes)
+  for (let i = 0; i < triangles.length; i += 3) {
+    const tri = triangles.slice(i, i + 3).map((index) => pos[index])
+    for (const side of [-1, 1]) {
+      const face: Vertex[] = []
+      for (let j = 0; j < 3; j++) {
+        const a = tri[j],
+          b = tri[(j + 1) % 3]
+        const da = (across(a) - mid) * side,
+          db = (across(b) - mid) * side
+        if (da >= 0) face.push(a)
+        if (da * db < 0) face.push(split(a, b))
+      }
+      const base = mesh.vertices.length / 8
+      for (const [x, y, z] of face)
+        mesh.vertex(x, y, z, x * dx + z * dz, -x * dz + z * dx, 18, seed, tile ? 1 : 0)
+      for (let j = 2; j < face.length; j++) mesh.indices.push(base, base + j - 1, base + j)
+    }
+  }
+  function gable(a: Vertex, b: Vertex) {
+    if (a[1] - eaves < 0.001 && b[1] - eaves < 0.001) return
+    mesh.quad([a[0], eaves, a[2]], [b[0], eaves, b[2]], b, a, 19, seed, 0)
+  }
+  let start = 0
+  for (const ring of rings) {
+    const count = ring.length / 2
+    for (let i = 0; i < count; i++) {
+      const a = pos[start + i],
+        b = pos[start + ((i + 1) % count)]
+      if ((across(a) - mid) * (across(b) - mid) < 0) {
+        const c = split(a, b)
+        gable(a, c)
+        gable(c, b)
+      } else gable(a, b)
+    }
+    start += count
+  }
+  return eaves
+}
+
 export function structure(
   mesh: Mesh,
-  [kind, height, base, levels, rings]: Building,
+  [kind, height, base, levels, rings, roof]: Building,
   ground: (x: number, z: number) => number,
   seed: number,
   details?: typeof import('./roofLayout').roofLayout,
@@ -230,14 +299,16 @@ export function structure(
   if (Math.hypot(cx + 2216, cz + 4629) < 16) return island(mesh, -2216, -4629, 34, 28, 22, 0.68)
   if (Math.hypot(cx + 2125, cz + 4712) < 12) return island(mesh, -2125, -4712, 27, 18, 14, 0.04)
   if (Math.hypot(cx + 2225, cz + 4721) < 14) return island(mesh, -2225, -4721, 18, 13, 11, 0.32)
-  const floorY = ground(cx, cz),
-    top = floorY + height * 0.1
+  const floorY = ground(cx, cz)
+  let top = floorY + height * 0.1
   if (floorY < 4 && base === 0) return
   if (kind >= 15) return glassTower(mesh, outer, kind, height * 0.1, levels, floorY, seed)
-  const floorHeight = ((height - base) * 0.1) / levels
+  const pitched = roof === 2 || roof === 3
+  if (pitched) top = pitchedRoof(mesh, rings, dx, dz, top, (height - base) / 10, roof === 3, seed)
+  const floorHeight = (top - floorY - base / 10) / levels
   // A smaller penthouse on simple office footprints keeps the source roof height.
   const setback =
-    kind === 2 && !base && levels >= 9 && rings.length === 1 && outer.length === 8 && maxLen > 68
+    !pitched && kind === 2 && !base && levels >= 9 && rings.length === 1 && outer.length === 8 && maxLen > 68
   const split = setback ? Math.min(4, Math.floor(levels / 6)) : 0
   const shoulder = top - split * floorHeight
   const scale = 0.81 + seed * 0.09
@@ -309,6 +380,7 @@ export function structure(
       }
     }
   }
+  if (pitched) return
   if (setback) mesh.cap(rings, shoulder, 7, seed, kind)
   mesh.cap(setback ? [crown] : rings, top, 7, seed, kind)
   if (kind === 4) {

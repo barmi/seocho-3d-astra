@@ -132,6 +132,15 @@ void main(){
     float stain=noise(uv*.112)*.13+noise(uv*.41)*.09+noise(uv*.036)*.21;
     float weather=.69+.18*seed+stain+.09*(noise(uv*3.)-.5);
     c=lit(r*weather,vec3(0.,1.,0.),1.);
+  } else if(kind==18.) {
+    vec3 mat=info.z>.5 ? mix(vec3(.31,.31,.32),vec3(.615,.29,.185),step(.44,seed)) :
+      mix(vec3(.28,.34,.37),vec3(.505,.534,.56),seed);
+    vec2 pitch=coord/(info.z>.5 ? vec2(.28,.32):vec2(.55,3.));
+    float joint=smoothstep(.02,.14,min(fract(pitch.x),fract(pitch.y)));
+    float fade=smoothstep(.31,1.,max(fwidth(pitch.x),fwidth(pitch.y)));
+    c=lit(mat*(mix(.72+.28*joint,.94,fade)+.055*noise(coord)),n,1.);
+  } else if(kind==19.) {
+    c=lit(vec3(.71,.67,.63),n,.92);
   } else if(kind==9.) {
     float lanes=abs(info.z);
     float edge=min(coord.x,lanes-coord.x);

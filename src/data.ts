@@ -1,4 +1,11 @@
-export type Building = [style: number, height: number, base: number, floors: number, rings: number[][]]
+export type Building = [
+  style: number,
+  height: number,
+  base: number,
+  floors: number,
+  rings: number[][],
+  roof?: 1 | 2 | 3 | 4,
+]
 export type Road = [lanes: number, width: number, bridge: number, oneway: number, line: number[]]
 export type City = { buildings: Building[]; roads: Road[]; boundary: number[]; water: number[][][] }
 

@@ -20,6 +20,13 @@
     "matched": 961,
     "direct": 211
   },
+  "registerRoofs": {
+    "unknown": 476,
+    "flat": 416,
+    "tiled": 21,
+    "pitched": 42,
+    "mixed": 6
+  },
   "undergroundExcluded": 1,
   "buildings": 53842,
   "roads": 16520

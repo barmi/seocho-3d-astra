@@ -31,7 +31,7 @@ def landscape():
     def mask(shapes):
         return rasterize(shapes, out_shape=(size, size), transform=transform, dtype="uint8")
 
-    solid = mask((polygon(r), 1) for *_, r in city["buildings"])
+    solid = mask((polygon(b[4]), 1) for b in city["buildings"])
     water = mask((polygon(r), 1) for r in city["water"])
     streams = mask(
         (p, 255) for k, t, p in records() if k == "water" and t.get("name") != "한강" and p.area > 450

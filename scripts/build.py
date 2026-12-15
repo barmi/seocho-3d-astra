@@ -235,6 +235,7 @@ def build():
             supplement.append(({}, p))
     stats = collections.Counter()
     buildings = []
+    roof_stats = collections.Counter()
     items = list(chain(primary, overlays, supplement))
     matches, registry = match(items, boundary)
     for i, (t, p) in enumerate(items):
@@ -242,8 +243,10 @@ def build():
         if simplified.is_empty or simplified.area < 12:
             continue
         dims, source = dimensions(t, p)
+        roof = 0
         if i in matches:
-            height, floors, use = matches[i]
+            height, floors, use, roof = matches[i]
+            roof_stats[("unknown", "flat", "pitched", "tiled", "mixed")[roof]] += 1
             tags = dict(t, **{"building:levels": str(floors)})
             if height:
                 tags["height"] = str(height)
@@ -256,7 +259,7 @@ def build():
                 source = "registryHeight"
             elif source == "levels":
                 source = "registryLevels"
-        buildings.append([*dims, polygon(simplified)])
+        buildings.append([*dims, polygon(simplified)] + ([roof] if roof else []))
         if boundary.contains(p.centroid):
             stats[source] += 1
             if not t:
@@ -267,6 +270,7 @@ def build():
         "sentinel": SCENE,
         "district": dict(stats),
         "register": registry,
+        "registerRoofs": dict(roof_stats),
         "undergroundExcluded": excluded,
         "buildings": len(buildings),
         "roads": len(roads),

@@ -2,6 +2,7 @@
 
 import csv
 import hashlib
+import re
 from collections import defaultdict
 
 import osmium
@@ -64,6 +65,21 @@ def underground(tags):
     )
 
 
+def roof_code(row):
+    # Some descriptions combine several sections. Avoid assuming a single ridge there.
+    note = row["기타지붕명"].replace(" ", "")
+    flat = bool(re.search("평[스슬][라래]브|평지붕|평옥개|평옥상", note))
+    tiled = "기와" in note or "기와" in row["지붕코드명"]
+    pitched = "경사" in note
+    if flat and (pitched or tiled):
+        return 4
+    if flat:
+        return 1
+    if tiled:
+        return 3
+    return 2 if pitched else 0
+
+
 def match(items, boundary):
     entries, info = register()
     shapes, ids = [], []
@@ -107,6 +123,6 @@ def match(items, boundary):
             continue
         if h and not 2.1 < h / floors < 8:
             continue
-        found[i] = (h, floors, row["주용도코드명"])
+        found[i] = (h, floors, row["주용도코드명"], roof_code(row))
     info.update(matched=len(found), direct=len(direct.intersection(found)))
     return found, info
