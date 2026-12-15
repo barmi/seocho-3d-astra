@@ -554,3 +554,48 @@ dialog button {
     padding: 0 12px;
   }
 }
+.gps-actions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  max-width: calc(100vw - 2 * var(--gutter));
+}
+#heading {
+  min-height: 42px;
+  gap: 6px;
+  padding: 0 12px;
+  border-radius: 24px;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+#heading[hidden] {
+  display: none;
+}
+#heading svg.lucide {
+  width: 17px;
+  height: 17px;
+}
+#heading[aria-pressed='true'] svg {
+  color: #90d5ff;
+  fill: #4a9cff;
+}
+#heading:hover {
+  background-color: #263a50;
+}
+#gps-dot.oriented:after {
+  content: '';
+  position: absolute;
+  inset: -22px;
+  background: linear-gradient(white 0 100%);
+  clip-path: polygon(50% 0%, 65% 25%, 50% 19%, 35% 25%);
+  transform: rotate(var(--direction));
+}
+@media (max-width: 730px), (max-height: 510px) {
+  #heading {
+    min-height: 40px;
+    padding: 0 10px;
+  }
+}

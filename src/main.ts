@@ -9,6 +9,7 @@ import {
   Plus,
   Minus,
   LocateFixed,
+  Navigation2,
   House,
   Rotate3d,
   Info,
@@ -19,6 +20,7 @@ import '@fontsource-variable/noto-sans-kr'
 import './style.css'
 import { createScene } from './environment'
 import { clamp } from './data'
+import { angleDelta } from './heading'
 import { bounds, coordinates, locationTracking } from './location'
 
 const $ = <T extends HTMLElement = HTMLElement>(selector: string) => document.querySelector<T>(selector)!
@@ -32,6 +34,7 @@ const icons = {
   Plus,
   Minus,
   LocateFixed,
+  Navigation2,
   House,
   Rotate3d,
   Info,
@@ -91,7 +94,11 @@ const tracking = locationTracking(
     cancel()
     $('#gps-dot').hidden = true
     $('#gps-mini').setAttribute('visibility', 'hidden')
+    $('#gps-direction').setAttribute('visibility', 'hidden')
     $('#spot').setAttribute('visibility', 'visible')
+  },
+  () => {
+    dirty = true
   },
 )
 
@@ -106,7 +113,7 @@ function cancel() {
 }
 function go(to: typeof state, duration: number) {
   cancel()
-  to.yaw = state.yaw + T.MathUtils.euclideanModulo(to.yaw - state.yaw + 180, 360) - 180
+  to.yaw = state.yaw + angleDelta(state.yaw, to.yaw)
   flight = { from: { ...state }, to, time: performance.now(), duration: reduced ? 0 : duration }
 }
 function flyTo(index: number) {
@@ -158,6 +165,7 @@ function controls() {
       if (!tracking.fix) pan(dx * 0.5, dy * 0.5)
     } else if (e.buttons !== 1 || e.shiftKey) pan(dx, dy)
     else {
+      if (dx) tracking.heading.pause()
       state.yaw -= dx * 0.24
       state.pitch = clamp(state.pitch + dy * 0.19, 5, 89.8)
     }
@@ -180,8 +188,12 @@ function controls() {
   $('#minus').onclick = () => zoom(1 / 0.7)
   $('#home').onclick = () => flyTo(selected)
   $('#map').onclick = () => flyTo(0)
-  $('#north').onclick = () => go({ ...state, yaw: 0 }, 720)
+  $('#north').onclick = () => {
+    tracking.heading.pause()
+    go({ ...state, yaw: 0 }, 720)
+  }
   $('#spin').onclick = () => {
+    tracking.heading.pause()
     flight = undefined
     spinning(!spin)
   }
@@ -256,17 +268,29 @@ async function main() {
     refresh = 0
   function frame(now: number) {
     requestAnimationFrame(frame)
+    const fix = tracking.fix
+    const bearing = fix ? tracking.heading.bearing : null
     if (flight) {
       const { duration, from, to, time } = flight
       const t = duration ? clamp((now - time) / duration, 0, 1) : 1
       const k = t * t * (3 - 2 * t)
-      for (const key of Object.keys(state) as (keyof typeof state)[])
+      for (const key of Object.keys(state) as (keyof typeof state)[]) {
+        if (key === 'yaw' && (bearing !== null || (fix && from.yaw === to.yaw))) continue
         state[key] = T.MathUtils.lerp(from[key], to[key], k)
+      }
       state.d += Math.sin(k * Math.PI) * Math.hypot(to.x - from.x, to.z - from.z) * 0.39
       if (t >= 1) flight = undefined
       dirty = true
     }
-    const fix = tracking.fix
+    if (bearing !== null) {
+      if (spin) spinning(false)
+      const turn = angleDelta(state.yaw, -bearing)
+      if (Math.abs(turn) > 0.001) {
+        const ratio = reduced || Math.abs(turn) < 0.2 ? 1 : 1 - Math.exp(-Math.max(1, now - last) / 105)
+        state.yaw += turn * ratio
+        dirty = true
+      }
+    }
     if (fix && !flight && (fix.x !== state.x || fix.z !== state.z)) {
       const gap = Math.hypot(fix.x - state.x, fix.z - state.z)
       const mix = reduced || gap < 0.1 ? 1 : 1 - Math.exp(-Math.max(1, now - last) / 115)
@@ -308,6 +332,7 @@ async function main() {
         $('#gps-mini').setAttribute('cx', String(mapX(fix.x)))
         $('#gps-mini').setAttribute('cy', String(mapZ(fix.z)))
         $('#gps-mini').setAttribute('visibility', 'visible')
+        tracking.heading.draw(yaw, mapX(fix.x), mapZ(fix.z))
       }
     }
     dirty = false

@@ -129,7 +129,7 @@ try {
   await status.filter({ hasText: '위치 권한' }).waitFor()
   assert.equal(await locate.getAttribute('aria-pressed'), 'false')
 
-  await context.grantPermissions(['geolocation'], site)
+  await context.grantPermissions(['geolocation', 'accelerometer', 'gyroscope', 'magnetometer'], site)
   const first = { latitude: 37.4979, longitude: 127.0276, accuracy: 9 }
   await context.setGeolocation(first)
   await locate.click()
@@ -140,11 +140,82 @@ try {
   const box = await dot.boundingBox()
   assert.ok(Math.abs(box.x + box.width / 2 - 720) < 1 && Math.abs(box.y + box.height / 2 - 450) < 1)
 
+  const heading = button('방향 동기화')
+  const arrow = page.locator('#gps-direction')
+  const orient = (fields, name = 'deviceorientation') =>
+    page.evaluate(({ name, fields }) => window.dispatchEvent(Object.assign(new Event(name), fields)), {
+      name,
+      fields,
+    })
+  const expectBearing = async (degrees) => {
+    await page.waitForFunction((degrees) => {
+      const north = new DOMMatrix(getComputedStyle(document.querySelector('#north svg')).transform)
+      const angle = (-degrees * Math.PI) / 180
+      return Math.abs(north.a - Math.cos(angle)) < 0.001 && Math.abs(north.b - Math.sin(angle)) < 0.001
+    }, degrees)
+    assert.equal(await arrow.getAttribute('visibility'), 'visible')
+    assert.ok((await arrow.getAttribute('transform')).endsWith('rotate(' + degrees + ')'))
+  }
+  assert.equal(await heading.locator('svg').count(), 1)
+  await orient({ alpha: 170, absolute: false })
+  assert.equal(await arrow.getAttribute('visibility'), 'hidden')
+  await orient({ alpha: 270, beta: 0, gamma: 0 }, 'deviceorientationabsolute')
+  await expectBearing(90)
+  assert.match(await heading.innerText(), /동 90°/)
+  await button('확대').click()
+  await orient({ alpha: 1, beta: 90, gamma: 0, absolute: true })
+  await expectBearing(359)
+  await orient({ alpha: 359, beta: 90, gamma: 0, absolute: true })
+  await expectBearing(1)
+  await page.evaluate(() =>
+    Object.defineProperty(screen.orientation, 'angle', { configurable: true, value: 90 }),
+  )
+  await orient({ alpha: 270, beta: 0, gamma: 0, absolute: true })
+  await expectBearing(180)
+  await page.evaluate(() => delete screen.orientation.angle)
+  await button('북쪽 정렬').click()
+  assert.equal(await heading.getAttribute('aria-pressed'), 'false')
+  assert.equal(await arrow.getAttribute('visibility'), 'hidden')
+  assert.equal(await locate.getAttribute('aria-pressed'), 'true')
+
+  // Exercise iOS permission requests and the magnetic compass fallback.
+  await page.evaluate(() => {
+    DeviceOrientationEvent.requestPermission = async () => 'denied'
+  })
+  await heading.click()
+  await heading.filter({ hasText: '방향 권한 필요' }).waitFor()
+  assert.equal(await locate.getAttribute('aria-pressed'), 'true')
+  await page.evaluate(() => {
+    DeviceOrientationEvent.requestPermission = async () =>
+      navigator.userActivation.isActive ? 'granted' : 'denied'
+  })
+  await heading.click()
+  await orient({ webkitCompassHeading: 210, webkitCompassAccuracy: -1 })
+  assert.equal(await arrow.getAttribute('visibility'), 'hidden')
+  await orient({ webkitCompassHeading: 315, webkitCompassAccuracy: 5 })
+  await expectBearing(315)
+  await page.mouse.move(620, 460)
+  await page.mouse.down()
+  await page.mouse.move(688, 460)
+  await page.mouse.up()
+  assert.equal(await heading.getAttribute('aria-pressed'), 'false')
+  await orient({ webkitCompassHeading: 90 })
+  assert.equal(await arrow.getAttribute('visibility'), 'hidden')
+  await heading.click()
+  await orient({ webkitCompassHeading: 180 })
+  await expectBearing(180)
+  console.log(
+    'PASS: compass, upright and landscape screens, north crossing, manual override and sensor permissions',
+  )
+
   await context.setGeolocation({ latitude: 37.5021, longitude: 127.0156, accuracy: 16 })
   await coords.filter({ hasText: '37.5021° N 127.0156° E' }).waitFor()
   assert.match(await locate.innerText(), /±16m/)
   await locate.click()
   assert.equal(await dot.isVisible(), false)
+  await orient({ webkitCompassHeading: 90 })
+  assert.equal(await heading.isVisible(), false)
+  assert.equal(await arrow.getAttribute('visibility'), 'hidden')
   assert.equal(await locate.getAttribute('aria-pressed'), 'false')
   await context.setGeolocation({ latitude: 35, longitude: 127, accuracy: 7 })
   await locate.click()
@@ -152,8 +223,25 @@ try {
   assert.equal(await locate.getAttribute('aria-pressed'), 'false')
   assert.match(await coords.innerText(), /37.5021/)
   await context.setGeolocation(first)
+  await page.evaluate(() => {
+    DeviceOrientationEvent.requestPermission = () =>
+      new Promise((resolve) => {
+        window.finishPermission = resolve
+      })
+  })
   await locate.click()
   await dot.waitFor()
+  await locate.click()
+  await page.evaluate(() => window.finishPermission('granted'))
+  await orient({ webkitCompassHeading: 270 })
+  assert.equal(await heading.isVisible(), false)
+  assert.equal(await arrow.getAttribute('visibility'), 'hidden')
+  await page.evaluate(() => {
+    window.DeviceOrientationEvent = undefined
+  })
+  await locate.click()
+  await dot.waitFor()
+  await heading.filter({ hasText: '센서 미지원' }).waitFor()
   await button('강남역').click()
   assert.equal(await locate.getAttribute('aria-pressed'), 'false')
   assert.equal(await dot.isVisible(), false)

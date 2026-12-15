@@ -1,3 +1,5 @@
+import { headingTracking } from './heading'
+
 // Same local projection as scripts/source.py. Bounds match the camera's pan range.
 const origin = { lat: 37.47, lon: 127.02 }
 const east = 88450
@@ -11,7 +13,12 @@ export function coordinates(x: number, z: number) {
 
 export type Fix = { x: number; z: number; accuracy: number }
 
-export function locationTracking(onFix: (fix: Fix, first: boolean) => void, onFixLost: () => void) {
+export function locationTracking(
+  onFix: (fix: Fix, first: boolean) => void,
+  onFixLost: () => void,
+  onHeading: () => void,
+) {
+  const heading = headingTracking(onHeading)
   const button = document.querySelector<HTMLButtonElement>('#locate')!
   const label = button.querySelector('span')!
   const status = document.querySelector<HTMLElement>('#gps-status')!
@@ -46,6 +53,7 @@ export function locationTracking(onFix: (fix: Fix, first: boolean) => void, onFi
     const { id } = watch
     watch = undefined
     if (id >= 0) navigator.geolocation.clearWatch(id)
+    heading.stop()
     fix = undefined
     button.setAttribute('aria-pressed', 'false')
     button.title = '현재 위치 동기화'
@@ -71,6 +79,7 @@ export function locationTracking(onFix: (fix: Fix, first: boolean) => void, onFi
     // Ignore queued callbacks after cancellation, even if a new watch has already started.
     const active = { id: -1, received: false }
     watch = active
+    void heading.start()
     try {
       active.id = navigator.geolocation.watchPosition(
         ({ coords }) => {
@@ -122,6 +131,7 @@ export function locationTracking(onFix: (fix: Fix, first: boolean) => void, onFi
   button.onclick = () => (watch ? stop('현재 위치 동기화를 중지했습니다.') : start())
   window.addEventListener('pagehide', () => stop())
   return {
+    heading,
     get fix() {
       return fix
     },

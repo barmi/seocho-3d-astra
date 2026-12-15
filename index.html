@@ -38,15 +38,20 @@
         </div>
       </header>
       <div class="gps">
-        <button
-          class="glass"
-          id="locate"
-          title="현재 위치 동기화"
-          aria-label="현재 위치 동기화"
-          aria-pressed="false"
-        >
-          <i data-lucide="locate-fixed"></i><span aria-live="polite">현재 위치</span><i data-lucide="x"></i>
-        </button>
+        <div class="gps-actions">
+          <button
+            class="glass"
+            id="locate"
+            title="현재 위치 동기화"
+            aria-label="현재 위치 동기화"
+            aria-pressed="false"
+          >
+            <i data-lucide="locate-fixed"></i><span aria-live="polite">현재 위치</span><i data-lucide="x"></i>
+          </button>
+          <button hidden class="glass" id="heading" aria-pressed="false" aria-label="방향 동기화">
+            <i data-lucide="navigation-2"></i><span>방향 맞춤</span>
+          </button>
+        </div>
         <div class="glass" id="gps-status" role="status" hidden></div>
       </div>
       <div id="gps-dot" aria-label="내 위치" role="img" hidden></div>
@@ -74,6 +79,15 @@
           <svg viewBox="0 0 130 130">
             <path id="bounds" />
             <circle id="spot" r="5" />
+            <path
+              id="gps-direction"
+              visibility="hidden"
+              d="M0 -20 L-6 -8 L0 -10 L6 -8Z"
+              fill="#237bff"
+              stroke="white"
+              stroke-width="2"
+              stroke-linejoin="round"
+            />
             <circle id="gps-mini" r="6" visibility="hidden" />
           </svg>
         </button>
@@ -102,11 +116,16 @@
         있습니다.
       </p>
       <p>방향키로 이동하고 +와 −로 확대·축소합니다. Home 키를 누르면 선택한 장소의 첫 시점으로 돌아갑니다.</p>
-      <h3>현재 위치 동기화</h3>
+      <h3>현재 위치와 방향 동기화</h3>
       <p>
         왼쪽 위의 현재 위치를 누르고 위치 권한을 허용하면 파란 점이 기기 위치를 표시합니다. 이동할 때 지도가
         따라오며, ± 값은 기기가 보고한 위치 정확도입니다. 버튼을 다시 누르거나 지도 중심을 직접 움직이면
-        동기화를 중지합니다. 위치 정보는 이 브라우저에서만 사용하며 지도 서버에 보내거나 저장하지 않습니다.
+        동기화를 중지합니다. 위치와 방향은 이 브라우저에서만 사용하며 외부로 보내거나 저장하지 않습니다.
+      </p>
+      <p>
+        현재 위치를 켜고 기기 방향 권한을 허용하면 휴대폰이 가리키는 쪽이 화면 위로 옵니다. 직접 회전하거나
+        북쪽 정렬을 누르면 방향만 고정됩니다. 방향 맞춤을 누르면 다시 따라갑니다. 방향 센서를 사용할 수 없어도
+        위치 동기화는 계속됩니다.
       </p>
       <h3>지도와 건물</h3>
       <p>
