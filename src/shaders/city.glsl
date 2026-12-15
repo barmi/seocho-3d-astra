@@ -1,4 +1,9 @@
-uniform sampler2D facade, streetFronts;
+uniform sampler2D facade, streetFronts, wallMaterials, neighborhood;
+
+// Differentiate before wrapping, so every repeat uses the same mip level.
+vec3 panel(sampler2D atlas,vec2 cell,vec2 uv){
+  return textureGrad(atlas,.5*cell+.005+.49*fract(uv),.49*dFdx(uv),.49*dFdy(uv)).rgb;
+}
 uniform samplerCube cityEnvironment;
 
 // GGX normal distribution, Smith visibility and Schlick Fresnel. Decode probe
@@ -63,6 +68,16 @@ vec3 wall(vec3 n, float type, float seed){
                   *smoothstep(fy-b*.46,fy+b*.46,edge.y);
   float bars=glass?1.:.57+.43*smoothstep(.005,a+.023,abs(st.x-.5));
   vec3 frontage=glass?vec3(.295,.36,.395):paint*(.94+.06*vertical);
+  float detail=1.-smoothstep(160.,740.,distance(world,cameraPosition));
+  if((type<4. || type==5.) && !glass && detail>0.){
+    bool brick=(type==0. && seed<.26) || type==5.;
+    vec2 cellUV=brick ? vec2(0.) : type==3. ? vec2(0.,1.) : apt ? vec2(1.) : vec2(1.,0.);
+    vec2 metres=vec2(dot(world.xz,normalize(vec2(n.z,-n.x)+vec2(.00001))),-world.y);
+    vec3 surface=panel(wallMaterials,cellUV,metres/(brick?3.:type==3.?2.7:2.1)+seed*39.);
+    if(apt)surface=frontage*(.82+.49*surface.g);
+    else if(!brick)surface=frontage*(.52+1.88*surface);
+    frontage=mix(frontage,surface,detail*(brick?.86:.73));
+  }
   vec3 albedo=mix(frontage,pane*bars,windowMask);
   if(apt && !side){
     float rail=1.-smoothstep(.03,.05+b*.21,abs(st.y-.34));
@@ -72,6 +87,14 @@ vec3 wall(vec3 n, float type, float seed){
   if(glass) {
     float curtain=sin(coord.y*.37+seed*4.)*.034+sin(world.y*.045)*.028;
     albedo+=curtain+gradient*.08;
+  }
+  if((apt || type==0. || type==2.) && !side && detail>0. && seed>.26){
+    bool shop=type==0. && seed<.64;
+    vec2 offset=apt?vec2(0.):shop?vec2(1.,0.):glass?vec2(1.):vec2(0.,1.);
+    vec2 repeat=apt?vec2(4.,6.):shop?vec2(1.5,2.):glass?vec2(7.,6.):vec2(9.,8.);
+    vec3 photo=panel(neighborhood,offset,vec2(coord.x,-coord.y)/repeat);
+    if(apt)photo=mix(photo,vec3(dot(photo,vec3(.299,.587,.114))),.62)*1.28;
+    albedo=mix(albedo,photo,detail*(.28+.24*seed)*mix(1.,.42,night));
   }
   albedo*=mix(.74,1.,smoothstep(.018,.15,edge.y));
   if(!glass && !side) albedo*=mix(.82,1.,smoothstep(.08,.28,edge.x));
@@ -132,8 +155,7 @@ vec3 wall(vec3 n, float type, float seed){
       uv=vec2(u/21.,-coord.y/7.);
       cellOffset=vec2(0.,1.);
     }
-    vec2 sampleUV=.5*cellOffset+.005+.49*fract(uv);
-    vec3 photo=textureGrad(streetFronts,sampleUV,.49*dFdx(uv),.49*dFdy(uv)).rgb;
+    vec3 photo=panel(streetFronts,cellOffset,uv);
     if(type==21.)photo*=1.64;
     float mixAmount=type==20.?.945:type==15.?.47:type==22.?.83:.75;
     c=mix(c,lit(photo,n,occlusion),mixAmount*mix(1.,.65,night));
@@ -159,6 +181,11 @@ void main(){
     vec2 uv=world.xz+seed*140.;
     float stain=noise(uv*.112)*.13+noise(uv*.41)*.09+noise(uv*.036)*.21;
     float weather=.69+.18*seed+stain+.09*(noise(uv*3.)-.5);
+    float closeUp=1.-smoothstep(135.,720.,distance(world,cameraPosition));
+    if(closeUp>0.){
+      float wear=panel(wallMaterials,vec2(1.),uv/(3.5+seed*4.)).g;
+      weather*=1.+closeUp*.52*(wear-.36);
+    }
     c=lit(r*weather,vec3(0.,1.,0.),1.);
   } else if(kind==18.) {
     vec3 mat=info.z>.5 ? mix(vec3(.31,.31,.32),vec3(.615,.29,.185),step(.44,seed)) :

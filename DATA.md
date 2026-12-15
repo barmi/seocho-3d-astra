@@ -115,3 +115,17 @@ python scripts/orthophoto.py --geotiff /path/to/ortho.tif --output .cache/ortho
 | 우하단 | [Arirang Tower](https://commons.wikimedia.org/wiki/File:Arirang_Tower_in_Seocho-gu,_Seoul,_South_Korea.jpg) © Michael Comella · [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) | 아리랑타워의 석재와 세로 유리창 |
 
 Mapillary 사진 두 장은 [OSV-5M 원본 릴리스](https://huggingface.co/datasets/osv5m/osv5m/tree/cff33609b56b54d8743b7ee7a416eb8433e9a681)에서 각 JPEG의 바이트 범위만 읽습니다. 원본을 잘라 원근 보정·리샘플링한 각 패널은 위의 라이선스를 유지합니다. 건물의 다른 면에도 패턴이 반복됩니다. 촬영 시점과 현황은 다를 수 있습니다.
+
+## 다른 건물의 외벽과 옥상 재질
+
+[재질 빌드](scripts/materials.mjs)는 `node scripts/materials.mjs`로 다시 실행할 수 있습니다. 1024×1024 WebP 두 장에 네 패널씩 담습니다. 원본 SHA-256을 검사한 후 각 패널을 잘라 크기와 원근을 보정합니다. 사진별 라이선스는 가공한 패널에도 유지됩니다.
+
+- `wall-materials.webp`는 [Poly Haven](https://polyhaven.com/license) CC0 재질인 [벽돌](https://polyhaven.com/a/brick_wall_001), [콘크리트 타일](https://polyhaven.com/a/concrete_tile_facade), [골강판](https://polyhaven.com/a/corrugated_iron_02), [도장 콘크리트](https://polyhaven.com/a/painted_concrete)를 사용합니다. 벽 방향과 미터 단위 좌표를 기준으로 크기를 정하고, 옥상에는 도장면의 명암을 섞습니다.
+- `neighborhood.webp`는 아래 순서대로 서초동 건물의 창문과 벽을 추출했습니다. 사진이 없는 건물에 유형별로 적용한 예시입니다. 각 건물의 실제 외벽과 다를 수 있습니다. 창문 조명과 유리 반사를 유지하고 먼 거리에서는 사진 비중을 줄입니다.
+
+| 패널 | 원본과 촬영자 | 라이선스 |
+| --- | --- | --- |
+| 아파트 | [Seocho-dong Acrovista 20181123 140840.jpg](https://commons.wikimedia.org/wiki/File:Seocho-dong_Acrovista_20181123_140840.jpg) from Wikimedia Commons by LERK | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| 상가 | [Seocho-dong, Seoul.jpg](https://commons.wikimedia.org/wiki/File:Seocho-dong,_Seoul.jpg) © lazy fri13th | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
+| 석재 외벽과 창 | [Supreme Court of Korea (2020)](https://commons.wikimedia.org/wiki/File:Supreme_Court_of_Korea_(2020).jpg) © Seoul Institute | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| 유리 외벽 | [Seocho Garak Tower East](https://commons.wikimedia.org/wiki/File:Seocho_Garak_Tower_East.jpg) © LittleT889 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |

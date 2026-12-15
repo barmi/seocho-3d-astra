@@ -129,20 +129,35 @@ export async function createScene(
     tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy())
     return tex
   }
-  const [dem, far, bytes, canopy, satellite, ao, region, streamMask, facade, roofIndex, streetFronts] =
-    await Promise.all([
-      unpack('terrain'),
-      unpack('horizon'),
-      unpack('city'),
-      unpack('canopy'),
-      texture('seoul'),
-      texture('ao'),
-      texture('region'),
-      unpack('streams'),
-      texture('seocho-glass'),
-      unpack('roof-index'),
-      texture('street-fronts'),
-    ])
+  const [
+    dem,
+    far,
+    bytes,
+    canopy,
+    satellite,
+    ao,
+    region,
+    streamMask,
+    facade,
+    roofIndex,
+    streetFronts,
+    wallMaterials,
+    neighborhood,
+  ] = await Promise.all([
+    unpack('terrain'),
+    unpack('horizon'),
+    unpack('city'),
+    unpack('canopy'),
+    texture('seoul'),
+    texture('ao'),
+    texture('region'),
+    unpack('streams'),
+    texture('seocho-glass'),
+    unpack('roof-index'),
+    texture('street-fronts'),
+    texture('wall-materials'),
+    texture('neighborhood'),
+  ])
   const streams = new T.DataTexture(new Uint8Array(streamMask), 4096, 4096, T.RedFormat)
   streams.generateMipmaps = true
   streams.minFilter = T.LinearMipmapLinearFilter
@@ -170,6 +185,8 @@ export async function createScene(
     satellite: { value: satellite },
     facade: { value: facade },
     streetFronts: { value: streetFronts },
+    wallMaterials: { value: wallMaterials },
+    neighborhood: { value: neighborhood },
     region: { value: region },
     streams: { value: streams },
     occlusion: { value: ao },
