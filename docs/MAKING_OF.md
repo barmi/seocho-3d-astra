@@ -313,6 +313,8 @@ mirror.position.y = 2 * riverLevel - camera.position.y
 
 먼저 [공개된 Mapillary 표본](../DATA.md#서초구-거리-사진-조사)에서 서초구 경계 안의 촬영 지점 33곳을 찾았다. 사진의 GPS는 촬영자가 서 있던 위치다. 위 사진은 서초구에서 도로 건너 강남구에 있는 어반하이브를 바라본 경우다. 3D 지도의 **ⓘ → 거리 사진 촬영 지점**에서 촬영 위치를 직접 찾아볼 수 있다.
 
+어반하이브, GT타워, 아리랑타워 세 곳은 다음 순서로 작업했다.
+
 1. 사람이 사진에서 가로수와 차량이 가리지 않는 평면의 네 모서리와 지도에서 대상 건물 내부의 점을 선택한다.
 2. [빌드 스크립트](../scripts/street-facades.mjs)가 이 점을 포함하는 건물 한 개를 찾는다. 후보가 없거나 여러 개면 매핑을 중단한다.
 3. [원근 보정](../scripts/atlas.mjs)으로 얻은 사각형을 텍스처 아틀라스에 넣고 층수와 외벽 길이에 맞춰 반복한다. 촬영하지 못한 면에도 같은 패널을 사용했다. 원형 개구부는 사진으로 표현해 실제로 뚫려 있지는 않다.
@@ -323,11 +325,19 @@ mirror.position.y = 2 * riverLevel - camera.position.y
 
 왼쪽 위부터 가로 순서로 [Mapillary miguel_andrade와 deniscarriere, LittleT889, Michael Comella의 사진](../DATA.md#거리-사진을-외벽에-매핑하는-과정)을 사용했다. 오른쪽에는 [Wikimedia Commons의 LERK, lazy fri13th, Seoul Institute, LittleT889의 사진](../DATA.md#다른-건물의-외벽과-옥상-재질)을 사용했다. 원본을 자르고 원근과 크기를 조정한 각 패널의 라이선스는 해당 출처에 기재했다.
 
+**양재동 상가의 가로 창은 자동으로 찾았다.** `npm run facades`를 실행하면 [OpenCV 검출기](../scripts/auto_facades.py)가 같은 간격으로 반복되는 창의 밝기를 비교하고, 나무가 가린 구역을 피해서 보정할 네 점을 선택한다.
+
+![양재동 사진에서 자동으로 선택한 네 점과 두 층 창문 패널의 원근 보정 결과](making-of/auto-detection.jpg)
+
+사진은 [Mapillary 483239906264591](https://www.mapillary.com/app/?pKey=483239906264591) © deniscarriere via OSV-5M · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). 원본을 잘라 검출 위치를 표시하고 오른쪽 패널은 원근과 명암을 보정했다. 패널의 원본 폭은 약 54픽셀이라 확대하면 흐려 보인다.
+
+같은 사진을 참조하는 OSM 점포 두 곳이 한 건물 안에 있었다. 촬영점에서 각 점포까지 선을 그어 처음 만나는 벽이 일치하는지 확인한 후 그 벽에만 매핑했다. 좌우 방향은 카메라가 서 있던 쪽과 벽의 진행 방향으로 구했다. 기본 표본 33장 가운데 32장은 가로 창의 반복 조건을 충족하지 못해 자동 매핑에서 제외했다. [촬영 방향과 화각이 있는 추가 사진](../DATA.md#촬영-방향이-있는-거리-사진-추가하기)은 화면 안의 세 방향으로 벽을 찾을 수 있다.
+
 | [양재동 상가 주변](https://barmi.github.io/seocho-3d-astra/?landmark=yangjae-shop) | [아리랑타워](https://barmi.github.io/seocho-3d-astra/?landmark=arirang) |
 | --- | --- |
 | ![양재동 상가에 가로로 긴 창을 적용하고 주변 건물에 벽돌과 석재를 적용한 모습](making-of/yangjae-shop.jpg) | ![아리랑타워의 길게 이어지는 세로 창과 모서리 외장재](making-of/arirang.jpg) |
 
-양재동 상가의 위치는 촬영점과 인접한 지도 객체를 참고해 추정했다. 개별 사진이 없는 건물은 [재질 라이브러리](../scripts/materials.mjs)에서 용도별 창과 벽돌, 콘크리트 타일, 골강판, 도장 콘크리트를 골라 적용했다. [셰이더](../src/shaders/city.glsl)는 카메라에서 멀어지면 패널의 비중을 낮춘다. 이 방식으로 표현한 건물은 현장과 외장재가 다를 수 있다.
+개별 사진이 없는 건물은 [재질 라이브러리](../scripts/materials.mjs)에서 용도별 창과 벽돌, 콘크리트 타일, 골강판, 도장 콘크리트를 골라 적용했다. [셰이더](../src/shaders/city.glsl)는 카메라에서 멀어지면 패널의 비중을 낮춘다. 이 방식으로 표현한 건물은 현장과 외장재가 다를 수 있다.
 
 ### 가까운 옥상부터 표시하기
 

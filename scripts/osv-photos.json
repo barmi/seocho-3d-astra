@@ -1,0 +1,233 @@
+{
+  "134139438668891": {
+    "archive": "train/34.zip",
+    "start": 4034089,
+    "size": 58730,
+    "sha256": "c4ff2aef3cf14fc825df39793c34e42e5e85cdf6ac1e13f43b55724e3a2eacbe",
+    "author": "velaia"
+  },
+  "155577723122276": {
+    "archive": "train/02.zip",
+    "start": 1527283964,
+    "size": 50230,
+    "sha256": "076748b040454634c6dcb513fb18af8f51f45e6000703822673ba1a7d2e6bc0b",
+    "author": "velaia"
+  },
+  "167596535281864": {
+    "archive": "train/57.zip",
+    "start": 2272580081,
+    "size": 65574,
+    "sha256": "a7ebbb4f5e02e178fcf93766f16a74abb210e41d8d3bdfaffc474edd29106d6f",
+    "author": "velaia"
+  },
+  "172495674777715": {
+    "archive": "train/84.zip",
+    "start": 1465840692,
+    "size": 46340,
+    "sha256": "b6f995bbae6949af9819c246ec5deed85ce5806ff7cce9baead8e6c0c423c271",
+    "author": "xma"
+  },
+  "211481007242185": {
+    "archive": "train/46.zip",
+    "start": 1960218909,
+    "size": 65510,
+    "sha256": "99b8b99646b554e71ac5647f681d5f30d3fe548290552465a5348b9c91ec6d5e",
+    "author": "velaia"
+  },
+  "2309040482562885": {
+    "archive": "train/60.zip",
+    "start": 787525458,
+    "size": 66484,
+    "sha256": "c91ba2d44163114cc2f84e2c2bd41baf906262ec282268c27ec6225a38a524d5",
+    "author": "velaia"
+  },
+  "263437862189856": {
+    "archive": "train/28.zip",
+    "start": 2483186596,
+    "size": 50448,
+    "sha256": "553c5dac053f2641c80916a9aa998ed2124a7363a8d60c51d330af3a890fa6a4",
+    "author": "xma"
+  },
+  "296691675508964": {
+    "archive": "train/15.zip",
+    "start": 2303871772,
+    "size": 60443,
+    "sha256": "a4ecf4e301ecce060d7190b06c0a8b5ee65afcc53b4f512fb2cacaafc03ec08f",
+    "author": "velaia"
+  },
+  "299358965011460": {
+    "archive": "train/90.zip",
+    "start": 1014302469,
+    "size": 64045,
+    "sha256": "d4a1c6ae03cd00044d1bb9f49d98df8d225ada6795577b17da819453407c7b23",
+    "author": "velaia"
+  },
+  "313975970196153": {
+    "archive": "train/88.zip",
+    "start": 1040737719,
+    "size": 60303,
+    "sha256": "97d0fa9c58dfc5b6aa9ad4bcef85c78ac6d2bbfa6069b91fefbc35d31ac6ff19",
+    "author": "velaia"
+  },
+  "3337456153023643": {
+    "archive": "train/04.zip",
+    "start": 2201119968,
+    "size": 50449,
+    "sha256": "69e492c34fb0385e55abd4fdc335612d09e97639c6005914f51174a3061e758d",
+    "author": "miguel_andrade"
+  },
+  "3875706779165072": {
+    "archive": "train/03.zip",
+    "start": 198867811,
+    "size": 61242,
+    "sha256": "6c7b89ff52c78e8f602beb9b9655a2ca65bdb4587b71c832ae4357003a358346",
+    "author": "velaia"
+  },
+  "393539405091644": {
+    "archive": "train/22.zip",
+    "start": 1584747371,
+    "size": 70020,
+    "sha256": "21779bbd2c29fcb1cb513f97de5cdb7f3afbdfe95b43628736a4cb48b19e614e",
+    "author": "velaia"
+  },
+  "463986584678600": {
+    "archive": "train/00.zip",
+    "start": 2108346022,
+    "size": 60249,
+    "sha256": "02ac5b176b31825b00f5f74132c6cd6a7ce8606662d00b2c7b5fb4353a6ebee8",
+    "author": "velaia"
+  },
+  "466079114689777": {
+    "archive": "train/80.zip",
+    "start": 1045141668,
+    "size": 42214,
+    "sha256": "95806bdc8d3a7db764fc53f9a2c791bdd78b0cb9f160fdf7739aa612b38c2e04",
+    "author": "xma"
+  },
+  "466808117956296": {
+    "archive": "train/63.zip",
+    "start": 29065659,
+    "size": 56663,
+    "sha256": "37417ce76f11f6d0fe6b819e398ebf9e1a6dab6bac8da96cd28ee2a03b23fceb",
+    "author": "miguel_andrade"
+  },
+  "480450949948570": {
+    "archive": "train/77.zip",
+    "start": 229436553,
+    "size": 60156,
+    "sha256": "57027829989c5be356151d20f9e51454b4e70a99414ff09a1bfb998f100c9c3a",
+    "author": "velaia"
+  },
+  "481846549750144": {
+    "archive": "train/61.zip",
+    "start": 566984438,
+    "size": 61704,
+    "sha256": "9b5bfd2cf1baffb831376699d73e0f9fd149ddf42799b7ee448b1c5466b35e70",
+    "author": "velaia"
+  },
+  "483239906264591": {
+    "archive": "train/13.zip",
+    "start": 999547608,
+    "size": 55486,
+    "sha256": "fbdfa2dc8c6737056c53d933b1b8cbf63172d6ab5d2bbf566411b56d25d2cc6b",
+    "author": "deniscarriere"
+  },
+  "484552122786442": {
+    "archive": "train/29.zip",
+    "start": 1276842447,
+    "size": 64933,
+    "sha256": "e3d8a7f28d4346c3ba4962efa948b857d0ba8227f148a0c8036904c108a39418",
+    "author": "velaia"
+  },
+  "492027935450703": {
+    "archive": "train/78.zip",
+    "start": 1418159546,
+    "size": 64742,
+    "sha256": "d4193d8e7200f8c67bba153e183af5a5d50744a3aac385184e17604ad4a1763b",
+    "author": "velaia"
+  },
+  "495204345014872": {
+    "archive": "train/06.zip",
+    "start": 227220361,
+    "size": 64824,
+    "sha256": "0e78792113e3f8ae53588a9f773ae0511c9cf8c23245e001b62c2908d69309f6",
+    "author": "velaia"
+  },
+  "510474239985813": {
+    "archive": "train/18.zip",
+    "start": 1512581306,
+    "size": 57007,
+    "sha256": "39f31cb4723338b148e2a2dc0c2d7cad407c749e48f6fe4b206b5ff141bd1def",
+    "author": "velaia"
+  },
+  "530212861304975": {
+    "archive": "train/35.zip",
+    "start": 2049996694,
+    "size": 44575,
+    "sha256": "4144eb318a1f6f0f65c965346858f5b6ceccae0591c12776e962301d5eed6277",
+    "author": "velaia"
+  },
+  "535223564513858": {
+    "archive": "train/04.zip",
+    "start": 1536600976,
+    "size": 57375,
+    "sha256": "028f53ff1b2190db66eee6103b5f45c9c95c41b96c16ece606346dd6290f5a7a",
+    "author": "velaia"
+  },
+  "696579097717042": {
+    "archive": "train/49.zip",
+    "start": 1254555525,
+    "size": 60073,
+    "sha256": "324f21c8ce0b59708e1e74734077d17aa6ec88c4ee130253fa57321baa610c98",
+    "author": "velaia"
+  },
+  "770094460374403": {
+    "archive": "train/80.zip",
+    "start": 433098382,
+    "size": 31202,
+    "sha256": "b701380ebacc2173e567eecac7aa918a91de6b28c8758fa74f990ea878d599a4",
+    "author": "xma"
+  },
+  "797221980917434": {
+    "archive": "train/25.zip",
+    "start": 668147822,
+    "size": 60876,
+    "sha256": "7123fef0f65252c99658e4be5731b6550922e5dbbbe5dfd36f16f4cf7b7ee242",
+    "author": "velaia"
+  },
+  "805233483466950": {
+    "archive": "train/53.zip",
+    "start": 1029269494,
+    "size": 62011,
+    "sha256": "e5725d26d6d239f34c0a681221a7de12c720f85faf82d7d040d02867ff168178",
+    "author": "velaia"
+  },
+  "821717425387078": {
+    "archive": "test/02.zip",
+    "start": 1816473477,
+    "size": 53227,
+    "sha256": "485f7d1e1df950cf610d81dc29753061425b4c2ef1a97f4e3efeddf20f206fb7",
+    "author": null
+  },
+  "864226957494250": {
+    "archive": "train/48.zip",
+    "start": 86558022,
+    "size": 43645,
+    "sha256": "cef723d289411fcd2f0457ca62159f50e75af6e5214a69cb837979699f93f70a",
+    "author": "kdpark"
+  },
+  "945808629591070": {
+    "archive": "train/77.zip",
+    "start": 65858362,
+    "size": 55670,
+    "sha256": "d32dc355a656c1a39db2faf3a7ebc9bda657e476a597a659e7bd13731891eff2",
+    "author": "velaia"
+  },
+  "958048051723703": {
+    "archive": "train/84.zip",
+    "start": 1862719527,
+    "size": 65135,
+    "sha256": "407df597e670cf60731027e8585215b09f1bb5ed8c72619704809e13e00e4940",
+    "author": "velaia"
+  }
+}

@@ -1,8 +1,13 @@
+import { execFileSync } from 'node:child_process'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { bake, commons, osv } from './atlas.mjs'
 
 // OSV-5M stores individual JPEGs without recompression. Read only the verified
 // entry ranges at this fixed revision, never the multi-gigabyte archives.
-await bake('street-fronts', [
+const python = process.env.PYTHON || (existsSync('.venv/bin/python') ? '.venv/bin/python' : 'python3')
+execFileSync(python, ['scripts/auto_facades.py', ...process.argv.slice(2)], { stdio: 'inherit' })
+const { selected } = JSON.parse(readFileSync('.cache/auto-fronts.json'))
+const panels = [
   {
     name: 'urban-hive',
     url: osv + '63.zip',
@@ -16,19 +21,7 @@ await bake('street-fronts', [
       [123, 302],
     ],
   },
-  {
-    name: 'yangjae-shop',
-    url: osv + '13.zip',
-    range: [999547608, 55486],
-    sha: 'fbdfa2dc8c6737056c53d933b1b8cbf63172d6ab5d2bbf566411b56d25d2cc6b',
-    reference: [682, 512],
-    points: [
-      [315, 61],
-      [378, 67],
-      [386, 152],
-      [311, 150],
-    ],
-  },
+  selected[0].panel,
   {
     name: 'gt-east',
     url: commons + 'b/be/Seocho_Garak_Tower_East.jpg',
@@ -53,10 +46,14 @@ await bake('street-fronts', [
       [93, 379],
     ],
   },
-])
+  ...selected.slice(1).map((item) => item.panel),
+]
+const automatic = selected.map(({ panel, ...entry }, index) => ({
+  ...entry,
+  slot: index === 0 ? 1 : index + 3,
+}))
 
 // Resolve pins on the target buildings, never the location of the photographer.
-const { readFileSync, writeFileSync } = await import('node:fs')
 const { gunzipSync } = await import('node:zlib')
 const { buildings } = JSON.parse(gunzipSync(readFileSync('public/data/city.gz')))
 const ids = {}
@@ -72,7 +69,6 @@ function inside(r, x, z) {
 }
 for (const [x, z, material] of [
   [420, -3869, 20],
-  [1144, -518, 21],
   [-1031, -981, 22],
   [526, -3115, 15],
 ]) {
@@ -88,4 +84,14 @@ for (const [x, z, material] of [
   }
   ids[rings[0].slice(0, 4).join(',')] = material
 }
+for (const entry of automatic) {
+  const hits = buildings.filter((b) => b[4][0].slice(0, 4).join(',') === entry.building)
+  if (hits.length !== 1 || ids[entry.building] !== undefined || entry.edge * 2 >= hits[0][4][0].length)
+    throw Error('Ambiguous or reserved facade ' + entry.building)
+}
+await bake('street-fronts', panels)
+writeFileSync(
+  'src/autoFronts.json',
+  JSON.stringify({ grid: Math.ceil(Math.sqrt(panels.length)), faces: automatic }, null, 2) + '\n',
+)
 writeFileSync('src/fronts.json', JSON.stringify(ids, null, 2) + '\n')

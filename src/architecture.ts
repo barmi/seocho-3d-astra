@@ -270,6 +270,7 @@ export function structure(
   seed: number,
   details?: (...args: import('./roofLayout').RoofSpec) => void,
   facade = kind,
+  photos?: ReadonlyArray<{ edge: number; slot: number; direction: number }>,
 ) {
   const outer = rings[0]
   let cx = 0,
@@ -331,15 +332,16 @@ export function structure(
       if (len < 0.2) continue
       const bottom = base ? floorY + base * 0.1 : Math.min(ground(x, z), ground(x1, z1), floorY) - 2
       const bays = Math.max(1, Math.round(len / [3.35, 3.08, 1.65, 5.2, 2, 2.4][kind]))
+      const photo = ring === outer ? photos?.find((face) => face.edge === i / 2) : undefined
       mesh.quad(
         [x, bottom, z],
         [x1, bottom, z1],
         [x1, shoulder, z1],
         [x, shoulder, z],
-        facade,
+        photo ? 32 + photo.slot : facade,
         seed,
         levels,
-        bays,
+        photo ? photo.direction * bays : bays,
         levels - split,
         levels - (top - bottom) / floorHeight,
       )

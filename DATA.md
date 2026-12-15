@@ -109,16 +109,52 @@ python scripts/orthophoto.py --geotiff /path/to/ortho.tif --output .cache/ortho
 
 ## 거리 사진을 외벽에 매핑하는 과정
 
-[거리 사진 빌드](scripts/street-facades.mjs)는 원본 해시를 확인하고 [투영 변환](scripts/atlas.mjs)으로 외벽 패널 네 개를 WebP 한 장에 담습니다. 촬영자가 서 있던 지점과 외벽 건물의 위치가 다릅니다. 사람이 사진과 지도에서 목표 건물 내부 지점과 사진 속 네 모서리를 먼저 지정합니다. 이후 건물 윤곽 검색과 UV 매핑은 자동입니다. 후보가 하나로 정해지지 않으면 생성을 중단합니다. `node scripts/street-facades.mjs`로 재생성합니다.
+[거리 사진 빌드](scripts/street-facades.mjs)는 자동으로 선택한 벽면과 미리 지정한 랜드마크를 함께 [WebP 아틀라스](public/data/street-fronts.webp)에 넣습니다. 세 랜드마크는 어반하이브, GT타워, 아리랑타워입니다. 세 곳은 기준점과 원본 사진의 네 모서리를 미리 지정했습니다. 자동 매핑에는 건물 내부의 핀이나 수동으로 입력한 픽셀 좌표가 필요하지 않습니다.
+
+### 자동 매핑 재현하기
+
+프로젝트 루트에서 Node.js, Chrome, Python 가상환경을 준비합니다. 뷰어 실행과 Pages 배포는 저장소에 포함된 결과 파일을 사용합니다.
+
+```sh
+npm ci
+python3 -m venv .venv
+.venv/bin/python -m pip install -r scripts/requirements.txt
+npm run facades
+.venv/bin/python scripts/test_auto_facades.py
+npm test
+```
+
+1. [사진 목록](scripts/osv-photos.json)에서 OSV-5M의 고정 버전, ZIP 내부 오프셋, 길이와 해시를 확인합니다. 필요한 JPEG만 HTTP Range로 가져와 SHA-256을 확인하고 `.cache`에 보관합니다. 첫 실행에는 네트워크가 필요합니다. 원본 사진은 사이트에 업로드하지 않습니다.
+2. [OpenCV 검출기](scripts/auto_facades.py)가 이미지 상부의 선분 쌍을 찾고 안쪽에 여러 창 경계가 있는지 확인합니다. 원근을 보정한 두 구간의 밝기 분포가 유사하고, 초록색 가림이 적은 패널을 선택합니다. 범용 건물 인식 모델은 아니며 가로로 긴 창이 반복되는 구간에 맞춘 방식입니다.
+3. 촬영 지점과 건물 윤곽을 같은 좌표계에 놓습니다. [OSM 참조 지점](scripts/street-anchors.json)이 두 곳 이상이면 같은 건물 안에 있는지 확인합니다. 양재동에서는 [노드 3732523505](https://www.openstreetmap.org/node/3732523505)와 [노드 3732523507](https://www.openstreetmap.org/node/3732523507)이 같은 사진을 참조합니다. 두 지점으로 향하는 선이 같은 건물의 동일한 외벽에 먼저 닿아야 합니다. 이 목록은 [촬영 지점 조사](scripts/street_coverage.py) 때 생성됩니다. © OpenStreetMap contributors · ODbL 1.0.
+4. 참조 지점이 부족한 경우 카메라의 방향과 가로 화각으로 패널 좌우와 중앙의 세 방향을 구합니다. 3~85m 범위에서 가장 먼저 만나는 벽이 모두 같아야 합니다. 모서리에 걸치거나 위치가 모호하면 건너뜁니다. 평면상의 윤곽을 사용하므로 건물 높이 차이, 가로수와 유리 반사까지 정확하게 판별할 수는 없습니다.
+5. 사진마다 `.cache/auto-fronts.json`에 선택 결과와 제외 사유를 남깁니다. 같은 벽에 후보가 여러 장이면 점수가 높은 사진을 고릅니다. [자동 매핑 결과](src/autoFronts.json)는 외벽 인덱스, 좌우 방향, 아틀라스 위치와 저작자 표시를 담습니다. 지정된 면에만 패널을 반복하고 다른 면의 재질은 유지합니다.
+
+기본 표본 33장 중 1장은 창 패턴과 건물 위치 조건을 통과했고, 32장은 반복 패턴 검출 기준을 통과하지 못했습니다. 이 비율은 서초구 전체의 커버리지를 뜻하지 않습니다.
+
+### 촬영 방향이 있는 거리 사진 추가하기
+
+공개 재사용이 가능한 Mapillary의 일반 원근 사진을 추가할 수 있습니다. `npm run facades -- --photos .cache/frames.json`처럼 실행합니다. JSON의 키는 신규 Mapillary 사진 ID이고 각 값은 다음 필드를 갖습니다.
+
+| 필드 | 내용 |
+| --- | --- |
+| `file`, `author` | JSON 파일 기준 JPEG 경로와 원본 촬영자 계정 |
+| `latitude`, `longitude` | WGS84 위도와 경도 |
+| `heading`, `hfov` | 진북 기준 시계방향 촬영 방위각과 가로 화각. 단위는 도 |
+| `sha256` | 선택 사항. 지정하면 원본 바이트와 비교 |
+
+수평에 가까운 원근 사진을 사용합니다. 360도 파노라마, 촬영 방향이 없는 추가 사진, 큰 카메라 기울기는 지원하지 않습니다. 아틀라스는 한 변에 최대 8개 패널을 넣습니다. 사진별 권리와 촬영 시점, 자동 선택 결과는 공개 전에 확인합니다. 이 작업은 로컬 데이터 빌드에서 수행하며 사용자가 지도를 열 때 사진을 가져오지 않습니다.
+
+### 외벽 사진 출처
 
 | 위치 | 출처와 이용 조건 | 적용 범위 |
 | --- | --- | --- |
 | 좌상단 | [Mapillary 466808117956296](https://www.mapillary.com/app/?pKey=466808117956296) © [miguel_andrade](https://www.mapillary.com/app/user/miguel_andrade) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | 서초구에서 신논현역 건너편 강남구 어반하이브를 찍은 사진. 원형 개구부가 있는 외벽 |
-| 우상단 | [Mapillary 483239906264591](https://www.mapillary.com/app/?pKey=483239906264591) © [deniscarriere](https://www.mapillary.com/app/user/deniscarriere) · CC BY-SA 4.0 | 양재동 상가 후보의 가로 창. 촬영 좌표와 인접 OSM 참조로 추정한 위치 |
+| 우상단 | [Mapillary 483239906264591](https://www.mapillary.com/app/?pKey=483239906264591) © [deniscarriere](https://www.mapillary.com/app/user/deniscarriere) · CC BY-SA 4.0 | 양재동 상가의 가로 창. OSM과 촬영 좌표로 자동 추정한 한 면 |
 | 좌하단 | [Seocho Garak Tower East](https://commons.wikimedia.org/wiki/File:Seocho_Garak_Tower_East.jpg) © LittleT889 · CC BY-SA 4.0 | GT타워 곡면의 유리 |
 | 우하단 | [Arirang Tower](https://commons.wikimedia.org/wiki/File:Arirang_Tower_in_Seocho-gu,_Seoul,_South_Korea.jpg) © Michael Comella · [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) | 아리랑타워의 석재와 세로 유리창 |
 
-Mapillary 사진 두 장은 [OSV-5M 원본 릴리스](https://huggingface.co/datasets/osv5m/osv5m/tree/cff33609b56b54d8743b7ee7a416eb8433e9a681)에서 각 JPEG의 바이트 범위만 읽습니다. 원본을 잘라 원근 보정·리샘플링한 각 패널은 위의 라이선스를 유지합니다. 건물의 다른 면에도 패턴이 반복됩니다. 촬영 시점과 현황은 다를 수 있습니다.
+Mapillary 사진 두 장은 [OSV-5M 원본 릴리스](https://huggingface.co/datasets/osv5m/osv5m/tree/cff33609b56b54d8743b7ee7a416eb8433e9a681)에서 각 JPEG의 바이트 범위만 읽습니다. 원본을 잘라 원근 보정·리샘플링한 각 패널은 위의 라이선스를 유지합니다. 기준점을 지정한 세 랜드마크에서는 다른 면에도 패턴이 반복됩니다. 촬영 시점과 현황은 다를 수 있습니다.
 
 ## 다른 건물의 외벽과 옥상 재질
 

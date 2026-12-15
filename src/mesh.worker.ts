@@ -1,3 +1,4 @@
+import automatic from './autoFronts.json'
 import { roadNetwork, roadPath, asphalt } from './roads'
 import assigned from './fronts.json'
 import { roofLayout, type RoofSpec } from './roofLayout'
@@ -160,6 +161,11 @@ self.onmessage = ({ data }: { data: Command }) => {
     for (const key of keys) photos.set(key, [...(photos.get(key) ?? []), tile])
   }
   const fronts: Record<string, number> = assigned
+  const wallPhotos = new Map<string, typeof automatic.faces>()
+  for (const photo of automatic.faces) {
+    if (!wallPhotos.has(photo.building)) wallPhotos.set(photo.building, [])
+    wallPhotos.get(photo.building)!.push(photo)
+  }
   const water = new Mesh()
   for (const rings of city.water) water.cap(rings, riverLevel, 0, 0, 0)
   water.send('water', 0, 0)
@@ -175,7 +181,7 @@ self.onmessage = ({ data }: { data: Command }) => {
         const first = mesh.indices.length
         // The 2 m satellite bands resolve roof colour, but not small equipment.
         const detail = !stamps || stamps.some((t) => t.name === 'roof-bangbae')
-        structure(mesh, b, ground, seed, detail ? scheduleRoof : undefined, fronts[key])
+        structure(mesh, b, ground, seed, detail ? scheduleRoof : undefined, fronts[key], wallPhotos.get(key))
         if (stamps) {
           for (let i = first; i < mesh.indices.length; i++) {
             const start = mesh.indices[i] * 8

@@ -1,4 +1,5 @@
 uniform bool surfaceReady,streetReady;
+uniform float streetGrid;
 uniform sampler2D facade, streetFronts, wallMaterials, neighborhood;
 
 // Differentiate before wrapping, so every repeat uses the same mip level.
@@ -135,17 +136,18 @@ vec3 wall(vec3 n, float type, float seed){
     float glint=pow(sat(dot(sun,ref)),60.);
     c+=windowMask*(.12*pane*ambientLight+diffuseLight*(glint*.84+.075*gradient));
   }
-  if(streetReady && (type==15. || (type>=20. && type<=22.))){
-    vec2 uv,cellOffset;
+  if(streetReady && (type==15. || type==20. || type==22. || type>=32.)){
+    vec2 uv;
+    float slot;
     if(type==20.){
       uv=vec2(coord.x/9.,-coord.y/12.);
-      cellOffset=vec2(0.);
-    } else if(type==21.){
+      slot=0.;
+    } else if(type>=32.){
       uv=vec2(coord.x/1.7,-coord.y/2.);
-      cellOffset=vec2(1.,0.);
+      slot=type-32.;
     } else if(type==22.){
       uv=vec2(coord.x/3.9,-coord.y/6.);
-      cellOffset=vec2(1.);
+      slot=3.;
     } else {
       // The curved tower uses short quads. Project in world space to avoid
       // restarting the photograph on each segment.
@@ -154,10 +156,12 @@ vec3 wall(vec3 n, float type, float seed){
       float along=dot(n.xz,axis);
       float u=abs(along)>.705?dot(p,vec2(-axis.y,axis.x)):dot(p,axis);
       uv=vec2(u/21.,-coord.y/7.);
-      cellOffset=vec2(0.,1.);
+      slot=2.;
     }
-    vec3 photo=panel(streetFronts,cellOffset,uv);
-    if(type==21.)photo*=1.64;
+    vec2 cellOffset=vec2(mod(slot,streetGrid),floor(slot/streetGrid));
+    float scale=.98/streetGrid;
+    vec2 local=(cellOffset+.01)/streetGrid+scale*fract(uv);
+    vec3 photo=textureGrad(streetFronts,local,scale*dFdx(uv),scale*dFdy(uv)).rgb;
     float mixAmount=type==20.?.945:type==15.?.47:type==22.?.83:.75;
     c=mix(c,lit(photo,n,occlusion),mixAmount*mix(1.,.65,night));
     if(type==20.)windowMask=1.-smoothstep(.21,.44,photo.r);
@@ -171,7 +175,7 @@ void main(){
   vec3 n=normalize(cross(dFdx(world),dFdy(world)));
   float kind=floor(info.x+.5), seed=info.y;
   vec3 c;
-  if(kind<6.5 || kind==15. || kind==16. || (kind>=20. && kind<=22.)) {
+  if(kind<6.5 || kind==15. || kind==16. || kind==20. || kind==22. || kind>=32.) {
     c=wall(n,kind,seed);
   } else if(kind==7.) {
     float m=floor(fract(seed*23.71)*10.);

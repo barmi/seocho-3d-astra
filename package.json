@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "facades": "node scripts/street-facades.mjs",
     "landmarks": "node --experimental-strip-types scripts/landmarks.mjs",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",

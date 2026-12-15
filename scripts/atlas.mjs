@@ -28,18 +28,20 @@ async function original({ name, url, sha, range }) {
 
 export async function bake(name, panels) {
   mkdirSync('.cache', { recursive: true })
+  const grid = Math.ceil(Math.sqrt(panels.length))
+  if (grid < 1 || grid > 8) throw Error('Expected between 1 and 64 panels')
   const browser = await chromium.launch({ channel: process.env.CHROME_CHANNEL || 'chrome' })
   try {
     const page = await browser.newPage()
-    await page.evaluate(() => {
+    await page.evaluate((grid) => {
       const out = document.createElement('canvas')
-      out.width = out.height = 1024
+      out.width = out.height = 512 * grid
       document.body.append(out)
-    })
+    }, grid)
     for (const [index, panel] of panels.entries()) {
       const image = await original(panel)
       await page.evaluate(
-        async ({ image, index, points, reference }) => {
+        async ({ image, index, points, reference, grid, gain }) => {
           const source = new Image()
           source.src = image
           await source.decode()
@@ -84,9 +86,13 @@ export async function bake(name, panels) {
               }
               atlas.data[dst + 3] = 255
             }
-          out.putImageData(atlas, (index % 2) * 512, Math.floor(index / 2) * 512)
+          if (gain !== 1)
+            for (let p = 0; p < atlas.data.length; p += 4) {
+              for (let c = 0; c < 3; c++) atlas.data[p + c] *= gain
+            }
+          out.putImageData(atlas, (index % grid) * 512, Math.floor(index / grid) * 512)
         },
-        { image, index, points: panel.points, reference: panel.reference },
+        { image, index, points: panel.points, reference: panel.reference, grid, gain: panel.gain ?? 1 },
       )
     }
     const encoded = await page.evaluate(

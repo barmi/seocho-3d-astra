@@ -115,4 +115,10 @@ Contains modified Copernicus Sentinel data 2026. Terrain produced using Copernic
 
 오른쪽 아래 ⓘ에서 **거리 사진 촬영 지점**을 펼치고 점이나 목록에서 지점을 고릅니다. **3D로 이동**은 해당 위치를 지도에서 보여 주고 **Mapillary 열기**는 선택한 사진 ID로 외부 사이트를 엽니다. 33곳은 [공개 표본에서 확인한 촬영 위치](DATA.md#서초구-거리-사진-조사)입니다. 외부 링크를 열지 않으면 오프라인에서도 지점을 탐색할 수 있습니다.
 
-[어반하이브](https://barmi.github.io/seocho-3d-astra/?landmark=hive) · [양재동 상가](https://barmi.github.io/seocho-3d-astra/?landmark=yangjae-shop) · [아리랑타워](https://barmi.github.io/seocho-3d-astra/?landmark=arirang) · [GT타워](https://barmi.github.io/seocho-3d-astra/?landmark=gt-tower)에는 [거리에서 촬영한 외벽 사진](DATA.md#거리-사진을-외벽에-매핑하는-과정)을 적용했습니다. 외벽 일부를 반복했으며 양재동 상가의 대응 위치는 추정입니다.
+[어반하이브](https://barmi.github.io/seocho-3d-astra/?landmark=hive) · [양재동 상가](https://barmi.github.io/seocho-3d-astra/?landmark=yangjae-shop) · [아리랑타워](https://barmi.github.io/seocho-3d-astra/?landmark=arirang) · [GT타워](https://barmi.github.io/seocho-3d-astra/?landmark=gt-tower)에는 [거리에서 촬영한 외벽 사진](DATA.md#거리-사진을-외벽에-매핑하는-과정)을 적용했습니다. 양재동 상가의 한 면은 사진에서 두 층의 가로 창을 자동 검출한 뒤 지도와 대조해 선택했습니다. 나머지 세 곳에는 미리 지정한 기준점을 사용했습니다.
+
+### 거리 사진 자동 매핑
+
+[양재동 자동 매핑 보기](https://barmi.github.io/seocho-3d-astra/?landmark=yangjae-shop) · [검출 결과와 보정 과정](docs/MAKING_OF.md#거리-사진에서-창문과-벽면-선택하기) · [재생성 및 입력 형식](DATA.md#자동-매핑-재현하기)
+
+`npm run facades`는 공개 표본 33장의 다운로드, OpenCV 검출, 건물과 벽면 선택, 원근 보정과 UV 매핑을 실행합니다. 현재 표본에서 자동 매핑 조건을 통과한 사진은 1장입니다. 가림이 심하거나 위치가 모호한 경우에는 기존 재질을 유지합니다. 사진 추가 시 촬영 방향과 화각을 함께 제공할 수 있습니다.

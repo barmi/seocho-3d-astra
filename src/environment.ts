@@ -1,3 +1,4 @@
+import automatic from './autoFronts.json'
 import { roofPhoto } from './roofPhotos'
 import { roofMeshes, rooftopTiles } from './roofMeshes'
 import * as T from 'three'
@@ -172,6 +173,7 @@ export async function createScene(
     neighborhood: { value: null as T.Texture | null },
     surfaceReady: { value: false },
     streetReady: { value: false },
+    streetGrid: { value: automatic.grid },
     region: { value: region },
     streams: { value: streams },
     occlusion: { value: ao },

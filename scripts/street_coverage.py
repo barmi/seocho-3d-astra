@@ -51,6 +51,7 @@ def sample(boundary):
 def linked(boundary):
     # OSM link locations describe mapped features, not necessarily the camera.
     ids = set()
+    anchors = {}
     count = 0
     for obj in osmium.FileProcessor(str(PBF)).with_locations():
         if not (obj.is_node() or obj.is_way()):
@@ -64,7 +65,10 @@ def linked(boundary):
         ):
             count += 1
             ids.update(tags)
-    return count, ids
+            if obj.is_node() and (obj.tags.get("shop") or obj.tags.get("amenity")):
+                for photo in tags:
+                    anchors.setdefault(photo, []).append([obj.id, loc.lon, loc.lat])
+    return count, ids, anchors
 
 
 if __name__ == "__main__":
@@ -73,7 +77,13 @@ if __name__ == "__main__":
     photos = sample(boundary)
     if not photos:
         raise ValueError("No photographs in sample")
-    count, links = linked(boundary)
+    count, links, anchors = linked(boundary)
+    Path("scripts/street-anchors.json").write_text(
+        json.dumps(
+            {k: v for k, v in anchors.items() if k in photos}, sort_keys=True, indent=2
+        )
+        + "\n"
+    )
     print(
         "OSV-5M",
         len(photos),

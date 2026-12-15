@@ -1,0 +1,13 @@
+{
+  "grid": 2,
+  "faces": [
+    {
+      "id": "483239906264591",
+      "author": "deniscarriere",
+      "building": "4530,-2073,4540,-2086",
+      "edge": 1,
+      "direction": -1,
+      "slot": 1
+    }
+  ]
+}

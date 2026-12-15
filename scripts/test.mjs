@@ -417,6 +417,13 @@ try {
   await small.locator('#more').tap()
   await small.locator('#photo-sample summary').tap()
   const count = await small.locator('#photo-list option').count()
+  const auto = JSON.parse(readFileSync('src/autoFronts.json'))
+  for (const { id, author } of auto.faces) {
+    const link = small.locator('#auto-credits a[href$="' + id + '"]')
+    assert.equal(await link.textContent(), '© ' + author)
+    const option = small.locator('#photo-list option[value="' + id + '"]')
+    if (await option.count()) assert.match(await option.textContent(), /외벽 자동 매핑/)
+  }
   assert.ok(count > 0)
   assert.equal(await small.locator('#photo-map circle').count(), count)
   await small.locator('#photo-list').selectOption({ index: 1 })

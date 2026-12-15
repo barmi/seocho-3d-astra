@@ -1,3 +1,4 @@
+import automatic from './autoFronts.json'
 import photos from './streetSample.json'
 import { coordinates } from './location'
 
@@ -6,6 +7,14 @@ export function streetSample(boundary: number[], visit: (x: number, z: number) =
   const select = document.querySelector<HTMLSelectElement>('#photo-list')!
   const source = document.querySelector<HTMLAnchorElement>('#photo-link')!
   const count = document.querySelector<HTMLElement>('#photo-count')!
+  const credits = document.querySelector<HTMLElement>('#auto-credits')!
+  for (const { id, author } of automatic.faces) {
+    const a = document.createElement('a')
+    a.href = 'https://www.mapillary.com/app/?pKey=' + id
+    a.textContent = '© ' + author
+    credits.append(' ', a)
+  }
+  const mapped = new Set(automatic.faces.map((f) => f.id))
   const points: SVGCircleElement[] = []
   const sorted = Object.entries(photos).sort((a, b) => a[1][1] - b[1][1])
   count.textContent = String(sorted.length)
@@ -27,7 +36,8 @@ export function streetSample(boundary: number[], visit: (x: number, z: number) =
     node.onclick = () => pick(index)
     svg.append(node)
     points.push(node)
-    select.add(new Option(String(index + 1).padStart(2, '0') + ' · ' + coordinates(x, z), id))
+    const label = mapped.has(id) ? ' · 외벽 자동 매핑' : ''
+    select.add(new Option(String(index + 1).padStart(2, '0') + ' · ' + coordinates(x, z) + label, id))
   }
   select.onchange = () => pick(select.selectedIndex)
   document.querySelector<HTMLButtonElement>('#photo-visit')!.onclick = () => {
