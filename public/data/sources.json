@@ -1,0 +1,16 @@
+{
+  "osm": {
+    "date": "2026-12-12T00:00:00Z",
+    "sha256": "21a7e527aeca7ceccc4f5da287d2cb5393255d9784e7b63cf41604415ecf2604"
+  },
+  "overture": "2026-11-18.0",
+  "sentinel": "S2C_52SCG_20260516_0_L2A",
+  "district": {
+    "levels": 487,
+    "inferred": 10431,
+    "height": 1519,
+    "eastAsia": 6681
+  },
+  "buildings": 53843,
+  "roads": 16520
+}

@@ -1,1 +1,62 @@
-# seocho-3d-astra
+# 서초구 3D
+
+서울 서초구와 한강 일대를 돌아볼 수 있는 Three.js 지도입니다. 반포한강공원에서 출발해 강남역, 예술의전당, 양재시민의숲, 청계산으로 이동하거나 서초구 전체를 내려다볼 수 있습니다.
+
+![반포대교, 세빛섬과 서초구 스카이라인](docs/banpo.jpg)
+
+| [반포 노을](docs/sunset.jpg) | [달빛무지개분수 야경](docs/night.jpg) |
+| --- | --- |
+| ![반포 노을](docs/sunset.jpg) | ![반포 야경](docs/night.jpg) |
+| [강남역과 삼성 서초사옥](docs/gangnam.jpg) | [서초구 경계](docs/district.jpg) |
+| ![강남역](docs/gangnam.jpg) | ![서초구 전체](docs/district.jpg) |
+
+## 실행
+
+Node.js 22.12 이상과 WebGL 2를 지원하는 브라우저를 사용합니다. 지도 데이터와 폰트는 로컬에서 읽습니다. API 키와 별도 GIS 서버는 필요 없습니다.
+
+```sh
+npm ci
+npm run dev
+```
+
+| 명령 | 결과 |
+| --- | --- |
+| `npm run build` | 타입 검사 후 정적 웹사이트를 `dist/`에 생성합니다. GitHub Pages 등 하위 경로에서도 실행할 수 있도록 상대 경로를 씁니다. |
+| `npm run preview` | 웹 빌드를 로컬에서 확인합니다. |
+| `npm run offline` | 브라우저로 직접 열 수 있는 `offline/seocho-3d.html`을 만듭니다. 데이터, 폰트, Web Worker를 포함합니다. |
+| `npm test` | 빌드와 데이터 검증 후 Playwright로 설치된 Google Chrome에서 웹 버전과 오프라인 버전을 테스트합니다. |
+
+`dist/`와 `offline/`은 생성 결과라 Git에서 제외합니다. README용 화면을 갱신할 때는 `GALLERY=1 npm test`를 실행합니다.
+
+## 조작
+
+- 드래그로 회전하고 우클릭 드래그 또는 Shift + 드래그로 이동합니다. 휠로 거리를 조절하고 더블클릭한 방향으로 다가갑니다.
+- 터치 화면에서는 한 손가락으로 회전하고 두 손가락으로 이동하거나 확대합니다.
+- 방향키로 이동하고 +와 −로 확대·축소합니다. Home 키는 선택한 장소의 시점을 복원합니다.
+- 우측 상단에서 낮·노을·야경을 바꿉니다. 나침반은 북쪽을 위로 맞추고 왼쪽 아래 미니맵은 서초구 전체 보기로 전환합니다.
+
+## 모델의 범위와 정밀도
+
+서초구 경계를 기준으로 건물과 건물 부분의 중심점을 집계했습니다. 아래 수치는 메시를 구성하는 폴리곤 수로, 행정 통계의 건물 동수와는 차이가 있습니다.
+
+| 높이에 사용한 입력 | 서초구 내부 |
+| --- | ---: |
+| OpenStreetMap의 높이 | 1,519 |
+| 층수와 용도별 층고 | 487 |
+| 면적·용도에 따른 추정 또는 개별 모델링 | 10,431 |
+| **합계** | **12,437** |
+
+주변 스카이라인을 포함한 장면 전체는 건물 및 건물 부분 53,843개와 도로·보행로 구간 16,520개로 구성됩니다. 경계 밖은 원경을 위한 부분 데이터입니다. [원본 버전과 집계](public/data/sources.json)를 함께 제공합니다.
+
+- **지표**에 2026년 5월 16일 촬영한 Sentinel-2 위성 영상과 Copernicus GLO-30 표면고도 모델을 적용했습니다. 건물의 영향을 줄이기 위해 고도를 필터링하고 한강 주변 높이를 조정했습니다. 약 10m 해상도의 위성 영상은 도로 가까이에서 흐려질 수 있습니다.
+- **건물**은 실제 윤곽을 단순화해 입체화했습니다. 세빛섬, 예술의전당 오페라하우스, GT타워, 삼성 서초사옥 등의 특징적인 형태는 별도로 근사했습니다. 외벽, 창호와 옥상은 GLSL로 생성한 텍스처를 사용합니다. 실제 건물별 사진과는 차이가 있습니다.
+- **경관**은 한강의 평면 반사와 잔물결, 그림자, 대기 원근감, 창문 조명을 렌더링합니다. 수목은 영상에서 녹지를 추출해 배치했습니다. 차량, 수목, 분수 동작과 조명은 연출이며 실시간 관측값이 아닙니다.
+- 원본의 시점 차이, 누락과 중복, 지형 보정으로 일부 건물·도로·교량이 실제와 다르거나 겹칠 수 있습니다. 도시 경관을 탐색하는 용도로 제작했습니다.
+
+## 데이터와 구현
+
+[데이터 출처와 이용 조건](DATA.md)에 원본 링크, 가공 방식과 재생성 절차를 정리했습니다. 지도 데이터의 저작자 표시와 라이선스는 코드와 별도로 적용됩니다. 의존성의 고지문은 [THIRD_PARTY.txt](public/THIRD_PARTY.txt)에 있습니다.
+
+© [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), [Overture Maps Foundation](https://docs.overturemaps.org/attribution/) · [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). East Asian Buildings © [Shi et al.](https://doi.org/10.5281/zenodo.8174931) · CC BY 4.0.
+
+Contains modified Copernicus Sentinel data 2026. Terrain produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.

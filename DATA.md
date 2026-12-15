@@ -1,0 +1,52 @@
+# 지도 데이터
+
+## 건물·도로·경계·수계
+
+© [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), [Overture Maps Foundation](https://docs.overturemaps.org/attribution/). OpenStreetMap과 Overture Buildings를 가공한 데이터베이스를 [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/)으로 제공합니다. 가공본과 재생성 스크립트는 각각 [public/data](public/data)와 [scripts](scripts)에 있습니다.
+
+- [BBBike 서울 추출본](https://download.bbbike.org/osm/bbbike/Seoul/)은 2026-12-12 UTC 스냅샷을 사용했습니다. 서초구는 [OSM relation 2414779](https://www.openstreetmap.org/relation/2414779)를 따릅니다. 서울 추출 영역을 벗어나는 [한강 relation 152336](https://www.openstreetmap.org/relation/152336)은 OSM API의 전체 형상으로 보완했습니다.
+- [Overture Buildings 2026-11-18.0](https://docs.overturemaps.org/examples/overture-tiles/)의 PMTiles에서 원본이 [East Asian Buildings](https://doi.org/10.5281/zenodo.8174931)인 건물만 골랐습니다. 분할된 형상을 결합하고 기존 건물과 겹치는 윤곽을 걸러 냈습니다. 서초구 안의 6,681개 폴리곤이 이 자료에서 왔습니다.
+- East Asian Buildings © Qian Shi, Jiajun Zhu, Zhengyu Liu, Haonan Guo, Mengxi Liu, Zihong Liu, Xiaoping Liu (2023). *A first high-quality vector data of buildings in East Asian countries based on a comprehensive large-scale mapping framework*. [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). 이 프로젝트에서 좌표 변환, 영역 추출, 단순화와 높이 추정을 적용했습니다.
+
+## 위성 영상과 표면고도
+
+- [Sentinel-2 L2A](https://registry.opendata.aws/sentinel-2-l2a-cogs/)의 `S2C_52SCG_20260516_0_L2A` True Color Image를 재투영하고 범위별 WebP로 변환했습니다. [Copernicus 인용 지침](https://documentation.dataspace.copernicus.eu/FAQ.html)을 참고했습니다.
+- [Copernicus DEM GLO-30](https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM)의 N37 E126·E127 타일을 병합해 근경 25m, 원경 100m 간격으로 리샘플링했습니다.
+
+Contains modified Copernicus Sentinel data 2026.
+
+Terrain produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.
+
+## 파일 형식
+
+기준점은 북위 37.47°, 동경 127.02°입니다. 작은 영역을 평면으로 근사해 경도 1°당 88,450m, 위도 1°당 110,990m를 적용합니다. Three.js에서 +X는 동쪽, +Y는 위쪽, +Z는 남쪽입니다. 바이너리 배열은 little-endian입니다.
+
+| 파일 | 구조 |
+| --- | --- |
+| `city.gz` | gzip JSON. 건물과 도로의 필드 순서는 [data.ts](src/data.ts)에 있습니다. 평면 좌표 단위는 0.25m, 높이와 폭은 0.1m입니다. |
+| `terrain.gz`, `horizon.gz` | 각각 769×769, 641×641의 Uint16 고도 격자입니다. 단위는 0.1m입니다. |
+| `seoul.webp`, `region.webp` | 각각 19.2km, 44.8km 정사각형 영역을 덮는 지표 텍스처입니다. |
+| `canopy.gz` | 녹지와 도로 주변의 수목 위치 후보입니다. Int16으로 X, Z를 번갈아 저장하며 단위는 1/3m입니다. |
+| `streams.gz`, `ao.webp` | 하천·연못의 Uint8 마스크와 건물·수목 주변의 ambient occlusion 텍스처입니다. |
+| `sources.json` | 원본 버전, 서울 PBF의 SHA-256과 레코드 집계입니다. |
+
+## 데이터 재생성
+
+저장소에 가공본을 포함하므로 뷰어 실행에는 아래 절차가 필요 없습니다. 원본을 갱신하려면 저장소 루트에서 실행합니다. Python 3.9에서 검증했습니다.
+
+```sh
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r scripts/requirements.txt
+python scripts/source.py
+python scripts/footprints.py
+python scripts/build.py
+python scripts/landscape.py
+npm test
+```
+
+다운로드와 중간 결과는 `.cache/`에 보관합니다. 기존 캐시가 있으면 재사용합니다. BBBike와 OSM API는 최신 자료를 반환하므로 새로 다운로드하면 결과가 달라질 수 있습니다. Overture 릴리스를 갱신할 경우 [footprints.py](scripts/footprints.py)의 RELEASE와 원본 필터를 확인합니다.
+
+## 입체 모델 참고 자료
+
+[서울시 달빛무지개분수](https://hangang.seoul.go.kr/www/contents/856.do?mid=849), [세빛섬 시설 소개](https://www.somesevit.co.kr/kr/company/facilities.do), [KPF 삼성 서초사옥](https://www.kpf.com/project/samsung-seocho), [GT타워](https://c-a-b.org.uk/aluminium-projects/g-t-tower/)를 참고해 특징을 단순화했습니다. 각 사이트의 사진은 포함하지 않았습니다.

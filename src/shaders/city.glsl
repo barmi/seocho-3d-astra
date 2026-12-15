@@ -1,0 +1,130 @@
+varying vec2 coord;
+varying vec3 info;
+
+vec3 wall(vec3 n, float type, float seed){
+  bool apt=type==1., glass=type==2. || type==6. || type>=15.;
+  vec2 st=fract(coord);
+  vec2 edge=.5-abs(st-.5);
+  vec2 cell=floor(coord);
+  float pick=hash(cell+vec2(87.2,331.1)*seed);
+  float vertical=hash(vec2(cell.x,seed));
+  vec2 footprint=fwidth(coord);
+  float a=clamp(fwidth(coord.x),.002,.38), b=clamp(fwidth(coord.y),.002,.4);
+  vec3 paint=mix(vec3(.66,.63,.59),vec3(.945,.925,.87),seed);
+  if (apt) paint=mix(vec3(.72,.757,.78),vec3(.995,.98,.93),seed);
+  if (type==0. && seed<.26 || type==5.) paint=mix(vec3(.56,.33,.255),vec3(.7,.51,.39),seed);
+  if (type==4.) paint=vec3(.72,.59,.49);
+  if (type==3.) paint=vec3(.72,.75,.71);
+  bool side=apt && (mod(cell.x,7.)==0. || vertical<.14);
+  if(side) paint*=mix(vec3(.545,.59,.64),vec3(.96),step(.5,vertical));
+  if(apt && (st.y<.045 || coord.y>info.z-1.25)) paint*=.79;
+  if(!glass && edge.y<.016)paint*=.84;
+  vec3 ray=normalize(world-cameraPosition);
+  vec3 ref=reflect(ray,n);
+  float gradient=sat(.43+.72*ref.y);
+  vec3 pane=mix(vec3(.095,.16,.205),vec3(.55,.689,.77),gradient);
+  pane+=vec3(.05,.025,-.014)*(seed-.5)*1.7;
+  if(seed<.27)pane*=vec3(.74,1.04,.89);
+  if(seed>.82)pane*=vec3(1.17,1.,.93);
+  float skyline=noise(vec2(atan(ref.x,ref.z)*37.,seed*283.));
+  pane*=.62+.43*smoothstep(.1*skyline-.29,.17*skyline-.27,ref.y);
+  pane*=.78+pick*.32;
+  if(pick>.84 && st.y>.81-(pick-.84)*2.)pane=mix(pane,paint,.34);
+  float frame=glass?.039:apt?.105:.155;
+  float fy=glass?.062:apt?.142:.206;
+  if(type==3.)fy=.39;
+  if(side)frame=.46;
+  float windowMask=smoothstep(frame-a*.46,frame+a*.46,edge.x)
+                  *smoothstep(fy-b*.46,fy+b*.46,edge.y);
+  float bars=glass?1.:.57+.43*smoothstep(.005,a+.023,abs(st.x-.5));
+  vec3 frontage=glass?vec3(.295,.36,.395):paint*(.94+.06*vertical);
+  vec3 albedo=mix(frontage,pane*bars,windowMask);
+  if(apt && !side){
+    float rail=1.-smoothstep(.03,.05+b*.21,abs(st.y-.34));
+    albedo=mix(albedo,paint*.68,rail*.6);
+    if(vertical>.86 && st.x<.38 && st.y<.21)albedo=vec3(.58,.64,.65);
+  }
+  if(glass) {
+    float curtain=sin(coord.y*.37+seed*4.)*.034+sin(world.y*.045)*.028;
+    albedo+=curtain+gradient*.08;
+  }
+  albedo*=mix(.74,1.,smoothstep(.018,.15,edge.y));
+  if(!glass && !side) albedo*=mix(.82,1.,smoothstep(.08,.28,edge.x));
+  float distant=smoothstep(.24,1.25,max(footprint.x,footprint.y));
+  vec3 average=glass?pane*.76+vec3(.05,.067,.084):mix(paint,vec3(.255,.319,.365),apt?.43:.38);
+  albedo=mix(albedo,average*.955,distant*.87);
+  float occlusion=.67+.33*smoothstep(0.,min(7.,info.z*.75),coord.y);
+  vec3 c=lit(albedo,n,occlusion);
+  if(glass){
+    vec3 reflection=mix(vec3(.108,.197,.233),vec3(.52,.704,.843),smoothstep(-.65,.36,ref.y));
+    float clouds=noise(ref.xz*7.+world.y*.006);
+    float tint=.45+seed*.16;
+    if(type==15.) tint=.81;
+    if(type==16.) {
+      float zone=mod(floor(coord.y/12.),2.);
+      reflection+=vec3(.005,.09,.091);
+      c+=ambientLight*.092*zone;
+      if(mod(coord.y,12.)>11.3 || (st.y<.13 && zone>.5)) c*=.55;
+    }
+    float reflectance=tint*(.25+.75*windowMask)*(.76+.34*clouds);
+    c+=reflection*reflectance*ambientLight;
+    if(type==15. && st.y<.12)c+=ambientLight*.36;
+  }
+  float glint=pow(max(dot(sun,ref),0.),60.);
+  c+=windowMask*(glass?.26:.12)*pane*ambientLight;
+  c+=windowMask*diffuseLight*(glint*.84+.075*gradient);
+  float lamp=smoothstep(.64,.78,pick)*step(.16,vertical);
+  lamp=mix(lamp,.24,distant*.62);
+  c+=mix(vec3(1.,.65,.275),vec3(.77,.9,1.),step(.83,vertical))*lamp*night*bars*windowMask*.97;
+  if(type==6.) c+=night*(.38+.24*st.y)*(.54+.46*cos(vec3(0.,2.,4.)+seed*5.));
+  return c;
+}
+
+void main(){
+  vec3 n=normalize(cross(dFdx(world),dFdy(world)));
+  float kind=floor(info.x+.5), seed=info.y;
+  vec3 c;
+  if(kind<6.5 || kind>14.5) {
+    c=wall(n,kind,seed);
+  } else if(kind==7.) {
+    vec3 roof=mix(vec3(.41,.434,.444),vec3(.80,.777,.712),seed);
+    if(seed<.29 && info.z<1.5)roof=mix(vec3(.20,.36,.306),vec3(.36,.55,.46),seed*3.);
+    vec2 tc=coord*.32;
+    float seams=smoothstep(.01,.065,min(fract(tc.x),fract(tc.y)));
+    vec2 equip=fract((coord+seed*154.)/vec2(12.,15.));
+    if(equip.x<.23 && equip.y<.29 && info.z!=3.) {
+      roof=mix(vec3(.36,.41,.43),vec3(.73,.74,.715),step(.05,equip.x)*step(.05,equip.y));
+      if(length((equip-vec2(.13,.165))*vec2(1.,1.3))<.065)roof*=.42;
+    }
+    roof*=.85+.07*seams+.11*noise(coord*1.5)+.063*noise(coord*.11);
+    c=lit(roof,vec3(0,1,0),1.);
+  } else if(kind==9.) {
+    float lanes=abs(info.z);
+    float edge=min(coord.x,lanes-coord.x);
+    float dist=abs(fract(coord.x+.5)-.5);
+    float aa=max(.008,fwidth(coord.x)*.55);
+    float line=(1.-smoothstep(.013-aa,.025+aa,dist))*step(.42,fract(coord.y));
+    float side=1.-smoothstep(.005-aa,.04+aa,abs(edge-.085));
+    vec3 asphalt=vec3(.29,.30,.312)*(.83+.28*seed+.12*noise(world.xz*1.05));
+    vec3 stripe=info.z<0. && abs(coord.x-lanes*.5)<.1?vec3(.96,.69,.26):vec3(.9);
+    if(lanes<1.1)line=0.;
+    c=lit(mix(asphalt,stripe,max(side,line)*.82),vec3(0,1,0),1.);
+    c+=night*vec3(.96,.54,.19)*(.19+.6*side)*min(1.,lanes*.4);
+  } else if(kind==12.) {
+    vec3 body=seed<.40?vec3(.9,.914,.91):seed<.7?vec3(.16,.18,.21):
+              seed<.78?vec3(.75,.28,.115):vec3(.52,.568,.61);
+    if(info.z<.5 && coord.y>.54)body=vec3(.16,.22,.27);
+    c=lit(body,n,1.)+night*(seed>.5?vec3(1.,.78,.49):vec3(.95,.155,.03));
+  } else if(kind==14.) {
+    c=lit(info.z>3.?vec3(.225,.32,.315):vec3(.57,.50,.41),n,1.);
+  } else {
+    vec3 albedo=vec3(.53,.509,.48)+seed*.21;
+    if(kind==10.) {
+      albedo=coord.y>.78 ? vec3(.70) : vec3(.19,.342,.385);
+      if(coord.y<.12 || coord.y>.67)albedo*=.62;
+    }
+    c=lit(albedo,n,1.);
+    if(kind==10. && coord.y>.84)c+=night*vec3(.96,.69,.37);
+  }
+  gl_FragColor=vec4(air(c),1.);
+}
