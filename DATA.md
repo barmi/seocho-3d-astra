@@ -85,15 +85,19 @@ npm test
 
 [대법원 별관](https://barmi.github.io/seocho-3d-astra/?landmark=court)에는 [Supreme Court of Korea (2020)](https://commons.wikimedia.org/wiki/File:Supreme_Court_of_Korea_(2020).jpg) © Seoul Institute · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)을 사용했습니다. 각 별관에서 옥상 평면의 기준점 네 개를 지정해 투영 변환하고 지붕 윤곽으로 잘랐습니다. 원본에서 보이는 일부 구역 약 2,900㎡를 매핑했습니다. 카메라 각도에 따라 선명도에 차이가 있고, 녹지나 턱처럼 평면 위로 튀어나온 물체는 위치 오차가 있습니다. 촬영 당시 색상과 그림자가 남습니다.
 
-[생성 스크립트](scripts/orthophoto.py)는 서초구의 로컬 좌표계에 256m 단위 WebP 타일과 지붕별 색인 `roof-index.gz`를 만듭니다. 출력 간격은 25cm이며 원본의 해상도와는 다릅니다. Web Worker가 지붕 메시의 삼각형을 타일에 연결하고 지붕에만 사진을 표시합니다. 건물 윤곽이 바뀌면 색인을 다시 생성합니다.
+[방배동 아파트 9개 동](https://barmi.github.io/seocho-3d-astra/?landmark=bangbae)의 옥상 약 5,482㎡에 국토교통부 국토지리정보원의 [국토위성 1호 L2G 위성정사영상](https://www.ngii.go.kr/nlsc/service/datause1)을 사용했습니다. 촬영일은 2024-06-06이고 영상 ID는 `C1_20240606014634_17816_00317899_L2G`입니다. [공공데이터포털 국토위성정보](https://www.data.go.kr/data/15101976/fileData.do)의 [공공누리 제1유형](https://www.kogl.or.kr/info/licenseType1.do)을 따릅니다. 영등포구 샘플의 동쪽 끝이 서초구 일부와 겹칩니다.
+
+원본은 2m급으로, RGB 각 밴드에 좌표계가 내장되어 있지 않습니다. 부속 XML의 경위도로 범위를 찾고 12층 옥상 모서리 네 곳을 기준으로 위치를 보정했습니다. RGB 밴드의 명암을 조정하고 영상에서 확인한 9개 동의 지붕으로 자릅니다. 다른 높이의 옥상은 같은 보정값으로 맞지 않을 수 있어 제외했습니다.
+
+[생성 스크립트](scripts/orthophoto.py)는 서초구의 로컬 좌표계에 256m 단위 WebP 타일과 지붕별 색인 `roof-index.gz`를 만듭니다. 출력 간격은 대법원과 일반 GeoTIFF에서 25cm, 방배동에서 50cm이며 원본의 해상도와는 다릅니다. Web Worker가 지붕 메시의 삼각형을 타일에 연결하고 지붕에만 사진을 표시합니다. 건물 윤곽이 바뀌면 색인을 다시 생성합니다.
 
 ```sh
 python scripts/test_orthophoto.py
-python scripts/orthophoto.py
+python scripts/orthophoto.py --include-satellite
 python scripts/orthophoto.py --geotiff /path/to/ortho.tif --output .cache/ortho
 ```
 
-마지막 명령은 좌표계가 포함된 8비트 RGB 정사영상 하나로 별도 타일 세트를 만듭니다. 원본의 촬영 시점과 지붕 윤곽 정합, 이용 조건을 확인하고 생성한 세트와 색인을 함께 교체합니다. 현재 공개본에는 [국토지리정보원 정사영상](https://www.data.go.kr/data/15059919/fileData.do)이 포함되지 않았습니다. 고층 건물은 일반 정사영상에서도 지붕이 옆으로 밀릴 수 있습니다. 경사 지붕과 단차가 있는 일부 고층부는 자동 매핑에서 제외합니다.
+두 번째 명령은 공개본의 두 타일을 다시 만듭니다. 최초 실행 때 위성 샘플 ZIP 약 197MiB를 받습니다. 옵션 없이 실행하면 대법원 타일만 색인에 넣습니다. 마지막 명령은 좌표계가 포함된 8비트 RGB 정사영상 하나로 별도 타일 세트를 만듭니다. 원본의 촬영 시점과 지붕 윤곽 정합, 이용 조건을 확인하고 생성한 세트와 색인을 함께 교체합니다. 현재 공개본에는 서초구 전역의 [국토지리정보원 항공 정사영상](https://www.data.go.kr/data/15059919/fileData.do)이 포함되지 않았습니다. 고층 건물은 일반 정사영상에서도 지붕이 옆으로 밀릴 수 있습니다. 경사 지붕과 단차가 있는 일부 고층부는 자동 매핑에서 제외합니다.
 
 ## 서초구 거리 사진 조사
 
