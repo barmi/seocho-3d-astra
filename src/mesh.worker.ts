@@ -9,6 +9,7 @@ type Vertex = [number, number, number]
 const tile = 850
 
 class Mesh {
+  balconies: number[] = []
   vertices: number[] = []
   indices: number[] = []
   vertex(x: number, y: number, z: number, u: number, v: number, kind: number, seed: number, aux: number) {
@@ -87,6 +88,10 @@ class Mesh {
       indices: new Uint32Array(this.indices),
     }
     postMessage(batch, { transfer: [batch.vertices.buffer, batch.indices.buffer] })
+    if (this.balconies.length) {
+      const spans = new Float32Array(this.balconies)
+      postMessage({ kind: 'balcony', x, z, spans }, { transfer: [spans.buffer] })
+    }
   }
 }
 
@@ -205,6 +210,18 @@ function structure(mesh: Mesh, [kind, height, base, levels, rings]: Building) {
   if (floorY < 4 && base === 0) return
   if (kind >= 15) return glassTower(mesh, outer, kind, height * 0.1, levels, floorY, seed)
   const floorHeight = ((height - base) * 0.1) / levels
+  // A smaller penthouse on simple office footprints keeps the source roof height.
+  const setback =
+    kind === 2 && !base && levels >= 9 && rings.length === 1 && outer.length === 8 && maxLen > 68
+  const split = setback ? Math.min(4, Math.floor(levels / 6)) : 0
+  const shoulder = top - split * floorHeight
+  const scale = 0.81 + seed * 0.09
+  const crown = setback
+    ? outer.map((v, i) => {
+        const center = (i % 2 ? cz : cx) * 4
+        return center + (v - center) * scale
+      })
+    : outer
   for (const ring of rings) {
     for (let i = 0; i < ring.length; i += 2) {
       const j = (i + 2) % ring.length
@@ -219,18 +236,56 @@ function structure(mesh: Mesh, [kind, height, base, levels, rings]: Building) {
       mesh.quad(
         [x, bottom, z],
         [x1, bottom, z1],
-        [x1, top, z1],
-        [x, top, z],
+        [x1, shoulder, z1],
+        [x, shoulder, z],
         kind,
         seed,
         levels,
         bays,
-        levels,
+        levels - split,
         levels - (top - bottom) / floorHeight,
       )
+      if (setback) {
+        const a = crown[i] / 4,
+          b = crown[i + 1] / 4,
+          c = crown[j] / 4,
+          d = crown[j + 1] / 4
+        mesh.quad(
+          [a, shoulder, b],
+          [c, shoulder, d],
+          [c, top, d],
+          [a, top, b],
+          kind,
+          seed,
+          levels,
+          Math.max(1, Math.round(bays * scale)),
+          levels,
+          levels - split,
+        )
+      }
+      if (ring === outer && kind === 1 && !base && len >= 13 && levels >= 4 && floorHeight > 2.1) {
+        const u = (x1 - x) / len,
+          v = (z1 - z) / len
+        const blocks = Math.max(1, Math.round(len / 11))
+        for (let section = 0; section < blocks; section++) {
+          const width = len / blocks
+          const offset = width * section + width * 0.09
+          for (let floor = 1; floor < levels; floor++) {
+            mesh.balconies.push(
+              x + u * offset,
+              floorY + floor * floorHeight,
+              z + v * offset,
+              u * width * 0.82,
+              v * width * 0.82,
+              0.54 + seed * 0.46,
+            )
+          }
+        }
+      }
     }
   }
-  mesh.cap(rings, top, 7, seed, kind)
+  if (setback) mesh.cap(rings, shoulder, 7, seed, kind)
+  mesh.cap(setback ? [crown] : rings, top, 7, seed, kind)
   if (kind === 4) {
     // The broad brim and raised crown of the opera house.
     const levels = [
@@ -251,9 +306,39 @@ function structure(mesh: Mesh, [kind, height, base, levels, rings]: Building) {
       for (let j = 0; j < 64; j++) mesh.quad(p(i - 1, j), p(i - 1, j + 1), p(i, j + 1), p(i, j), 14, 0.5, i)
     }
   } else if (maxLen > 53 && height > 95 && !base && rings.length === 1 && seed < 0.76) {
-    const w = Math.min(12, maxLen * 0.09)
-    mesh.box(cx, cz, top, w, w * 0.72, kind === 1 ? 3 : 2, dx, dz, 8, seed)
-    if (height > 320) mesh.box(cx, cz, top + 2, w * 0.51, w * 0.42, 2.7, dx, dz, 8, 0.3)
+    // Keep rooftop equipment inside the polygon, even on concave roofs.
+    let clearance = 12
+    let inside = false
+    for (let i = 0; i < crown.length; i += 2) {
+      const j = (i + 2) % crown.length
+      const x = crown[i] / 4 - cx,
+        z = crown[i + 1] / 4 - cz
+      const a = crown[j] / 4 - cx,
+        b = crown[j + 1] / 4 - cz
+      if (z > 0 !== b > 0 && x - (z * (a - x)) / (b - z) > 0) inside = !inside
+      const l = Math.hypot(a - x, b - z)
+      if (l > 0) clearance = Math.min(clearance, Math.abs(x * b - a * z) / l)
+    }
+    if (!inside || clearance < 2.1) return
+    const w = Math.min(clearance, maxLen * 0.09)
+    const lift = kind === 1 ? 3 : 2
+    mesh.box(cx, cz, top, w, w * 0.72, lift, dx, dz, 8, seed)
+    if (height > 320) {
+      mesh.box(cx, cz, top + lift, w * 0.51, w * 0.42, 1.4, dx, dz, 8, 0.3)
+      for (const side of [-1, 1])
+        mesh.box(
+          cx + side * dz * w * 0.62,
+          cz - side * dx * w * 0.62,
+          top,
+          w * 0.65,
+          w * 0.26,
+          1,
+          dx,
+          dz,
+          8,
+          0.77,
+        )
+    }
   }
 }
 

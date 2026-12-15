@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { balconies } from './balconies'
 import CityWorker from './mesh.worker?worker&inline'
 import common from './shaders/common.glsl?raw'
 import sky from './shaders/sky.glsl?raw'
@@ -213,6 +214,8 @@ export async function createScene(renderer: T.WebGLRenderer, progress: (ratio: n
   const buildingMat = material(city, cityVertex)
   const water = new T.Mesh(new T.BufferGeometry(), material(river))
   const meshes: T.Mesh[] = []
+  const makeBalconies = balconies(common, uniforms)
+  const balconiesByTile: T.Mesh[] = []
   const worker = new CityWorker()
   const done = new Promise<number[]>((resolve, reject) => {
     worker.onerror = (e) => reject(new Error(e.message))
@@ -220,6 +223,12 @@ export async function createScene(renderer: T.WebGLRenderer, progress: (ratio: n
       if (data.kind === 'end') {
         worker.terminate()
         resolve(data.boundary)
+        return
+      }
+      if (data.kind === 'balcony') {
+        const detail = makeBalconies(data.spans, data.x, data.z)
+        scene.add(detail)
+        balconiesByTile.push(detail)
         return
       }
       const geometry = batchGeometry(data)
@@ -281,6 +290,9 @@ export async function createScene(renderer: T.WebGLRenderer, progress: (ratio: n
       for (const m of solids.children) {
         const diff = Math.hypot(m.userData.x - camera.position.x, m.userData.z - camera.position.z)
         m.visible = diff < renderDistance + 3100
+      }
+      for (const m of balconiesByTile) {
+        m.visible = dist < 2200 && camera.position.distanceTo(m.geometry.boundingSphere!.center) < 1550
       }
       for (const m of trees) {
         const d = camera.position.distanceTo(m.geometry.boundingSphere!.center)
