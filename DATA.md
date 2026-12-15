@@ -40,6 +40,8 @@ Terrain produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbu
 | `seoul.webp`, `region.webp` | 각각 19.2km, 44.8km 정사각형 영역을 덮는 지표 텍스처입니다. |
 | `canopy.gz` | 녹지와 도로 주변의 수목 위치 후보입니다. Int16으로 X, Z를 번갈아 저장하며 단위는 1/3m입니다. |
 | `streams.gz`, `ao.webp` | 하천·연못의 Uint8 마스크와 건물·수목 주변의 ambient occlusion 텍스처입니다. |
+| `seocho-glass.webp` | 삼성 서초사옥 두 동의 외벽을 담은 1,024×512 텍스처 아틀라스입니다. |
+| `*.glb.gz` | gzip으로 압축한 glTF 2.0 바이너리 7개입니다. 정점 단위는 m이고 메시의 `extras.origin`에 지도 좌표의 원점을 저장합니다. `_FEATURES`는 재질 구분, 패턴 시드, 층수 등 부가 값입니다. |
 | `sources.json` | 원본 버전, 서울 PBF의 SHA-256과 레코드 집계입니다. |
 
 ## 데이터 재생성
@@ -47,6 +49,7 @@ Terrain produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbu
 저장소에 가공본을 포함하므로 뷰어 실행에는 아래 절차가 필요 없습니다. 원본을 갱신하려면 저장소 루트에서 실행합니다. Python 3.9에서 검증했습니다.
 
 ```sh
+npm ci
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r scripts/requirements.txt
@@ -54,10 +57,19 @@ python scripts/source.py
 python scripts/footprints.py
 python scripts/build.py
 python scripts/landscape.py
+npm run landmarks
 npm test
 ```
 
 다운로드와 중간 결과는 `.cache/`에 보관합니다. 기존 캐시가 있으면 재사용합니다. BBBike와 OSM API는 최신 자료를 반환하므로 새로 다운로드하면 결과가 달라질 수 있습니다. Overture 릴리스를 갱신할 경우 [footprints.py](scripts/footprints.py)의 RELEASE와 원본 필터를 확인합니다.
+
+## 랜드마크의 기본 모델과 상세 모델
+
+[건물 메시 생성 코드](src/architecture.ts)의 `landmark()`가 건물 타입과 층수, 세빛섬의 경우 중심 위치를 사용해 ID를 정합니다. 브라우저의 [Web Worker](src/mesh.worker.ts)와 [GLB 생성 스크립트](scripts/landmarks.mjs)가 같은 `structure()`를 호출합니다. 상세 모델에는 창틀과 지붕 부재가 추가됩니다. 지형이나 건물의 치수, 공통 메시 코드를 변경했다면 `npm run landmarks`로 함께 갱신합니다.
+
+- GT타워는 `gt-tower`, 삼성 서초사옥 두 동은 `samsung-electronics`와 `samsung-ct`입니다.
+- 오페라하우스는 `opera-house`, 세빛섬 세 동은 `sevit-a`, `sevit-b`, `sevit-c`입니다.
+- [LOD 코드](src/landmarks.ts)가 모델 이름, 속성과 기준 위치를 확인한 후 뷰어의 셰이더를 적용합니다. GLB를 따로 열면 기본 정점 색상이 보입니다. 외벽 사진과 주변 반사는 뷰어에서 합성합니다.
 
 ## 입체 모델 참고 자료
 

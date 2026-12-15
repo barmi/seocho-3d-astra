@@ -39,16 +39,30 @@ const server = await preview({ base: '/seocho-3d-astra/', preview: { host: '127.
 const url = server.resolvedUrls.local[0]
 const offline = pathToFileURL('offline/seocho-3d.html').href
 
-async function openApp(where, mobile) {
+async function openApp(where, mobile, corruptTower = false) {
   const page = await browser.newPage({
     viewport: mobile ? { width: 390, height: 844 } : { width: 1440, height: 900 },
     isMobile: mobile,
     hasTouch: mobile,
     reducedMotion: 'reduce',
   })
+  const fallback =
+    corruptTower &&
+    page.waitForEvent('console', {
+      predicate: (m) => m.type() === 'warning' && m.text().startsWith('Using base model for gt-tower'),
+      timeout: 12000,
+    })
+  if (corruptTower) {
+    await page.route('**/gt-tower.glb.gz', (route) =>
+      route.fulfill({ status: 200, contentType: 'application/octet-stream', body: 'invalid GLB' }),
+    )
+  }
   page.on('pageerror', (e) => errors.push(e.message))
   page.on('console', (m) => {
-    if (m.type() === 'error') errors.push(m.text())
+    if (corruptTower && m.type() === 'warning' && m.text().startsWith('Using base model for gt-tower')) {
+      return
+    }
+    if (m.type() === 'error' || m.text().includes('Using base model')) errors.push(m.text())
   })
   page.on('response', (r) => {
     if (r.status() >= 400) errors.push('HTTP ' + r.status() + ' ' + r.url())
@@ -72,8 +86,25 @@ async function openApp(where, mobile) {
     where !== offline,
   )
   assert.equal(await page.locator('#world').evaluate((c) => !c.getContext('webgl2').isContextLost()), true)
+  if (corruptTower) {
+    await expectModels(page, towers.slice(1))
+    await fallback
+  }
   return page
 }
+
+async function expectModels(page, names) {
+  await page.waitForFunction(
+    (expected) => {
+      const visible = document.querySelector('#world').dataset.landmarks?.split(' ').filter(Boolean)
+      return visible && visible.length === expected.length && expected.every((id) => visible.includes(id))
+    },
+    names,
+    { timeout: 12000 },
+  )
+}
+const islands = ['sevit-a', 'sevit-b', 'sevit-c']
+const towers = ['gt-tower', 'samsung-ct', 'samsung-electronics']
 
 async function shot(page, name) {
   await page.evaluate(() => document.fonts.ready)
@@ -87,6 +118,11 @@ try {
   if (process.env.GALLERY) mkdirSync('docs', { recursive: true })
   const page = await openApp(url, false)
   const button = (name) => page.getByRole('button', { name, exact: true })
+  await expectModels(page, islands)
+  const requested = await page.evaluate(
+    () => performance.getEntriesByType('resource').filter((r) => r.name.endsWith('.glb.gz')).length,
+  )
+  assert.equal(requested, 3)
   const day = await shot(page, 'banpo')
   await button('노을').click()
   const dusk = await shot(page, 'sunset')
@@ -104,6 +140,13 @@ try {
     ['서초구 전체', 'district'],
   ]) {
     await page.locator('nav').getByRole('button', { name: label }).click()
+    if (label === '강남역') {
+      await button('확대').click()
+      await expectModels(page, towers)
+      await button('축소').click()
+    }
+    if (label === '예술의전당') await expectModels(page, ['opera-house'])
+    if (label === '서초구 전체') await expectModels(page, [])
     await shot(page, name)
     locations.add(await coords.innerText())
   }
@@ -262,7 +305,32 @@ try {
   console.log('PASS: permission denial, simulated movement, accuracy, bounds and stopping location sync')
   await page.close()
   console.log('PASS: WebGL, district data, six viewpoints, three lighting modes and camera input')
+  const close = await openApp(url + '?landmark=gt-tower', false)
+  await expectModels(close, towers)
+  for (let i = 0; i < 3; i++) await close.locator('#plus').click()
+  const detail = await shot(close, 'making-of/gt-detail')
+  await close.locator('#home').click()
+  for (let i = 0; i < 6; i++) await close.locator('#minus').click()
+  await expectModels(close, [])
+  for (let i = 0; i < 6; i++) await close.locator('#plus').click()
+  await expectModels(close, towers)
+  assert.equal(
+    await close.evaluate(
+      () => performance.getEntriesByType('resource').filter((r) => r.name.endsWith('.glb.gz')).length,
+    ),
+    3,
+  )
+  await close.close()
+  console.log('PASS: 7 landmark assets, lazy loading, near/far LOD and cached return')
+  const broken = await openApp(url + '?landmark=gt-tower', false, true)
+  for (let i = 0; i < 3; i++) await broken.locator('#plus').click()
+  const base = await shot(broken, 'making-of/gt-base')
+  assert.ok(!detail.equals(base))
+  await broken.close()
+  console.log('PASS: corrupt GLB fallback with neighboring details intact')
   const small = await openApp(offline, true)
+  await small.locator('#plus').tap()
+  await expectModels(small, islands)
   assert.ok(
     await small.locator('nav button').evaluateAll((items) =>
       items.every((b) => {
@@ -271,6 +339,9 @@ try {
       }),
     ),
   )
+  await small.locator('#more').tap()
+  await small.locator('dialog button[data-landmark="opera-house"]').tap()
+  await expectModels(small, ['opera-house'])
   await small.getByRole('button', { name: '야경' }).tap()
   await small.getByRole('button', { name: '청계산' }).tap()
   await shot(small)

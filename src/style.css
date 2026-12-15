@@ -329,7 +329,23 @@ dialog h3 {
 dialog a {
   color: #a0d4ff;
 }
-dialog button {
+.landmarks {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin: 10px 0;
+}
+.landmarks button {
+  color: #c2e2ff;
+  background: #87bfff1c;
+  font-size: 13px;
+  min-height: 42px;
+  border-radius: 10px;
+}
+.landmarks button:hover {
+  background: #87bfff36;
+}
+dialog form button {
   position: absolute;
   top: 22px;
   right: 22px;

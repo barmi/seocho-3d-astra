@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "landmarks": "node --experimental-strip-types scripts/landmarks.mjs",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "offline": "npm run build && node scripts/offline.mjs",

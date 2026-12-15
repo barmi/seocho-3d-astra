@@ -1,6 +1,6 @@
 # 서초구 3D
 
-[**3D 지도 열기**](https://barmi.github.io/seocho-3d-astra/) · [**그림으로 보는 제작 과정**](docs/MAKING_OF.md) · [건물 외형 개선 실험](docs/MAKING_OF.md#건물-외형을-실물에-가깝게-만드는-순서)
+[**3D 지도 열기**](https://barmi.github.io/seocho-3d-astra/) · [**그림으로 보는 제작 과정**](docs/MAKING_OF.md) · [건물 외형 개선 전후](docs/MAKING_OF.md#건물-외형-개선-결과)
 
 서울 서초구와 한강 일대를 돌아볼 수 있는 Three.js 지도입니다. 반포한강공원에서 출발해 강남역, 예술의전당, 양재시민의숲, 청계산으로 이동하거나 서초구 전체를 내려다볼 수 있습니다.
 
@@ -11,6 +11,16 @@
 | ![반포 노을](docs/sunset.jpg) | ![반포 야경](docs/night.jpg) |
 | [강남역과 삼성 서초사옥](docs/gangnam.jpg) | [서초구 경계](docs/district.jpg) |
 | ![강남역](docs/gangnam.jpg) | ![서초구 전체](docs/district.jpg) |
+
+## 랜드마크 가까이 보기
+
+[GT타워](https://barmi.github.io/seocho-3d-astra/?landmark=gt-tower) · [삼성 서초사옥](https://barmi.github.io/seocho-3d-astra/?landmark=samsung) · [오페라하우스](https://barmi.github.io/seocho-3d-astra/?landmark=opera-house) · [세빛섬](https://barmi.github.io/seocho-3d-astra/?landmark=sevit)
+
+지도 오른쪽 아래 ⓘ의 **랜드마크 가까이 보기**에서도 이동할 수 있습니다. GT타워에서 **+**를 세 번 눌러 유리 앞에 돌출된 창틀을 살펴보세요. **시점 초기화**로 건물 전체가 보이는 위치로 돌아옵니다.
+
+| GT타워 창틀 | 세빛섬 야경 |
+| --- | --- |
+| ![층마다 휘어진 GT타워 유리와 금속 프레임](docs/making-of/gt-detail.jpg) | ![세빛섬의 조명과 달빛무지개분수](docs/making-of/detail-sevit-night.jpg) |
 
 ## 실행
 
@@ -26,6 +36,7 @@ npm run dev
 | `npm run build` | 타입 검사 후 정적 웹사이트를 `dist/`에 생성합니다. GitHub Pages 등 하위 경로에서도 실행할 수 있도록 상대 경로를 씁니다. |
 | `npm run preview` | 웹 빌드를 로컬에서 확인합니다. |
 | `npm run offline` | 브라우저로 직접 열 수 있는 `offline/seocho-3d.html`을 만듭니다. 데이터, 폰트, Web Worker를 포함합니다. |
+| `npm run landmarks` | 현재 지형과 건물 데이터를 사용해 상세 모델 7개를 재생성합니다. |
 | `npm test` | 빌드와 데이터 검증 후 Playwright로 설치된 Google Chrome에서 웹 버전과 오프라인 버전을 테스트합니다. |
 
 `dist/`와 `offline/`은 생성 결과라 Git에서 제외합니다. README용 화면을 갱신할 때는 `GALLERY=1 npm test`를 실행합니다.
@@ -76,6 +87,7 @@ npm run dev
 - **건물**은 실제 윤곽을 단순화해 입체화했습니다. 세빛섬, 예술의전당 오페라하우스, GT타워, 삼성 서초사옥 등의 특징적인 형태는 별도로 근사했습니다. 삼성 서초사옥 두 동에는 [Oskar Alexanderson의 사진](https://commons.wikimedia.org/wiki/File:Samsung_headquarters.jpg)을 원근 보정해 반복 매핑했습니다([CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/)). 다른 건물은 창문과 지붕 패턴을 GLSL로 그립니다.
 - **입체 디테일**은 단순한 사각형 고층 업무동의 상층부를 뒤로 물리고 옥상에 기계실과 설비를 배치합니다. 가까운 아파트에는 층별 발코니와 난간을 인스턴싱합니다. 실제 건물별 도면이 없는 경우 형태와 치수는 추정입니다.
 - **유리와 금속**에는 GGX 반사와 주변 스카이라인을 담은 큐브맵을 사용합니다. 반사 이미지는 시점 중심이 950m 이상 이동하거나 시간대가 바뀔 때 갱신합니다. 근처 건물들이 공유하는 근사 반사로, 야간 창문 발광은 별도로 계산합니다.
+- **거리별 모델**은 GT타워, 삼성 서초사옥 두 동, 오페라하우스, 세빛섬 세 동에 적용했습니다. 1,550m 안에서 해당 GLB를 한 번 불러옵니다. 약 970m 안으로 들어가면 입체 창틀과 지붕 디테일을 표시하고 1,100m 밖으로 나가면 기본 모델로 돌아갑니다. 로드에 실패해도 기본 모델을 유지합니다.
 - **경관**은 한강의 평면 반사와 잔물결, 그림자, 대기 원근감, 창문 조명을 렌더링합니다. 수목은 영상에서 녹지를 추출해 배치했습니다. 차량, 수목, 분수 동작과 조명은 연출이며 실시간 관측값이 아닙니다.
 - 원본의 시점 차이, 누락과 중복, 지형 보정으로 일부 건물·도로·교량이 실제와 다르거나 겹칠 수 있습니다. 도시 경관을 탐색하는 용도로 제작했습니다.
 

@@ -120,7 +120,7 @@ void main(){
   vec3 n=normalize(cross(dFdx(world),dFdy(world)));
   float kind=floor(info.x+.5), seed=info.y;
   vec3 c;
-  if(kind<6.5 || kind>14.5) {
+  if(kind<6.5 || kind==15. || kind==16.) {
     c=wall(n,kind,seed);
   } else if(kind==7.) {
     vec3 roof=mix(vec3(.41,.434,.444),vec3(.80,.777,.712),seed);

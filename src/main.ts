@@ -65,6 +65,13 @@ function preset(index: number) {
   }
 }
 const state = preset(1) as Record<'x' | 'z' | 'd' | 'yaw' | 'pitch' | 'lift', number>
+const focusViews = new Map([
+  ['gt-tower', { index: 2, pose: { x: 526, z: -3115, d: 260, yaw: 49, pitch: 9, lift: 72 } }],
+  ['samsung', { index: 2, pose: { x: 592, z: -2942, d: 392, yaw: 92, pitch: 11, lift: 92 } }],
+  ['opera-house', { index: 3, pose: { x: -552, z: -1025, d: 340, yaw: 165, pitch: 23, lift: 28 } }],
+  ['sevit', { index: 1, pose: { x: -2183, z: -4685, d: 341, yaw: -61, pitch: 15, lift: 12 } }],
+])
+let selectedPose: typeof state | undefined
 let selected = 1,
   spin = false,
   dirty = true
@@ -116,21 +123,24 @@ function go(to: typeof state, duration: number) {
   to.yaw = state.yaw + angleDelta(state.yaw, to.yaw)
   flight = { from: { ...state }, to, time: performance.now(), duration: reduced ? 0 : duration }
 }
-function flyTo(index: number) {
+function flyTo(index: number, pose?: typeof state) {
   tracking.stop()
   selected = index
+  selectedPose = pose
   buttons.forEach((b, i) => b.setAttribute('aria-pressed', String(i === index)))
   buttons[index].scrollIntoView({
     block: 'nearest',
     inline: 'center',
     behavior: reduced ? 'instant' : 'smooth',
   })
-  go(preset(index), index === 0 ? 1350 : 1150)
+  go({ ...(pose ?? preset(index)) }, index === 0 ? 1350 : 1150)
 }
 function zoom(factor: number) {
   cancel()
   state.d = clamp(state.d * factor, 80, Math.max(19000, preset(0).d))
-  state.lift = Math.min(state.lift, state.d * 0.11)
+  // Keep the chosen facade at the center of the orbit while inspecting its windows.
+  if (state.x !== selectedPose?.x || state.z !== selectedPose.z)
+    state.lift = Math.min(state.lift, state.d * 0.11)
 }
 const radians = Math.PI / 180
 function pan(dx: number, dy: number) {
@@ -186,7 +196,7 @@ function controls() {
   }
   $('#plus').onclick = () => zoom(0.7)
   $('#minus').onclick = () => zoom(1 / 0.7)
-  $('#home').onclick = () => flyTo(selected)
+  $('#home').onclick = () => flyTo(selected, selectedPose)
   $('#map').onclick = () => flyTo(0)
   $('#north').onclick = () => {
     tracking.heading.pause()
@@ -197,7 +207,16 @@ function controls() {
     flight = undefined
     spinning(!spin)
   }
-  $('#more').onclick = () => $<HTMLDialogElement>('dialog').showModal()
+  const dialog = $<HTMLDialogElement>('dialog')
+  $('#more').onclick = () => dialog.showModal()
+  for (const button of dialog.querySelectorAll<HTMLButtonElement>('[data-landmark]')) {
+    button.onclick = () => {
+      const view = focusViews.get(button.dataset.landmark!)
+      if (!view) return
+      dialog.close()
+      flyTo(view.index, view.pose)
+    }
+  }
   $('#fullscreen').onclick = () => {
     if (document.fullscreenElement) void document.exitFullscreen()
     else void document.documentElement.requestFullscreen()
@@ -218,7 +237,7 @@ function controls() {
       ArrowDown: () => pan(0, -100),
       ArrowLeft: () => pan(100, 0),
       ArrowRight: () => pan(-100, 0),
-      Home: () => flyTo(selected),
+      Home: () => flyTo(selected, selectedPose),
       '+': () => zoom(0.8),
       '=': () => zoom(0.8),
       '-': () => zoom(1.25),
@@ -245,9 +264,15 @@ async function main() {
   }
   window.addEventListener('resize', resize)
   resize()
-  const env = await createScene(renderer, (r) => {
-    $<HTMLProgressElement>('progress').value = r
-  })
+  const env = await createScene(
+    renderer,
+    (r) => {
+      $<HTMLProgressElement>('progress').value = r
+    },
+    () => {
+      dirty = true
+    },
+  )
   const mapX = (x: number) => 46 + x / 100,
     mapZ = (z: number) => 73 + z / 100
   const outline = []
@@ -262,8 +287,10 @@ async function main() {
     }
   })
   controls()
-  flyTo(1)
+  const view = focusViews.get(new URLSearchParams(location.search).get('landmark') ?? '')
+  flyTo(view?.index ?? 1, view?.pose)
   flight = undefined
+  Object.assign(state, view?.pose ?? preset(1))
   let last = performance.now(),
     refresh = 0
   function frame(now: number) {

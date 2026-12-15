@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { balconies } from './balconies'
+import { landmarkView } from './landmarks'
 import { cityProbe } from './reflections'
 import proxy from './shaders/probe.glsl?raw'
 import CityWorker from './mesh.worker?worker&inline'
@@ -111,7 +112,11 @@ function batchGeometry(batch: Batch) {
   return g
 }
 
-export async function createScene(renderer: T.WebGLRenderer, progress: (ratio: number) => void) {
+export async function createScene(
+  renderer: T.WebGLRenderer,
+  progress: (ratio: number) => void,
+  invalidate: () => void,
+) {
   const scene = new T.Scene(),
     solids = new T.Group()
   scene.add(solids)
@@ -226,6 +231,9 @@ export async function createScene(renderer: T.WebGLRenderer, progress: (ratio: n
   const meshes: T.Mesh[] = []
   const makeBalconies = balconies(common, uniforms)
   const balconiesByTile: T.Mesh[] = []
+  const landmarks: ReturnType<typeof landmarkView>[] = []
+  const shadowScene = new T.Scene()
+  const mask = new T.MeshBasicMaterial({ side: T.DoubleSide, colorWrite: false })
   const worker = new CityWorker()
   const done = new Promise<number[]>((resolve, reject) => {
     worker.onerror = (e) => reject(new Error(e.message))
@@ -242,6 +250,14 @@ export async function createScene(renderer: T.WebGLRenderer, progress: (ratio: n
         return
       }
       const geometry = batchGeometry(data)
+      if (data.kind.startsWith('model/')) {
+        const view = landmarkView(data.kind.slice(6), geometry, buildingMat, invalidate)
+        landmarks.push(view)
+        scene.add(view.lod)
+        shadowScene.add(new T.Mesh(geometry, mask))
+        skyProbe.add(geometry)
+        return
+      }
       if (data.kind === 'building') skyProbe.add(geometry)
       if (data.kind === 'water') {
         water.geometry = geometry
@@ -274,7 +290,6 @@ export async function createScene(renderer: T.WebGLRenderer, progress: (ratio: n
   border.renderOrder = 20
   border.visible = false
   scene.add(border)
-  const mask = new T.MeshBasicMaterial({ side: T.DoubleSide, colorWrite: false })
   const treeMaterial = trees[0].material as T.ShaderMaterial
   const leafMask = new T.ShaderMaterial({
     colorWrite: false,
@@ -283,7 +298,6 @@ export async function createScene(renderer: T.WebGLRenderer, progress: (ratio: n
     fragmentShader:
       'uniform sampler2D crown; varying vec2 tc; void main(){ if(texture2D(crown,tc).a<.5) discard; gl_FragColor=vec4(1.); }',
   })
-  const shadowScene = new T.Scene()
   const shadowTrees = new T.Group()
   shadowScene.add(shadowTrees)
   for (const tree of trees) shadowTrees.add(new T.Mesh(tree.geometry, leafMask))
@@ -302,6 +316,11 @@ export async function createScene(renderer: T.WebGLRenderer, progress: (ratio: n
     const dist = camera.position.distanceTo(focus)
     camera.updateMatrixWorld()
     if (renew) {
+      const visible = landmarks
+        .filter((v) => v.update(camera))
+        .map((v) => v.lod.name)
+        .join(' ')
+      if (renderer.domElement.dataset.landmarks !== visible) renderer.domElement.dataset.landmarks = visible
       const radius = Math.min(4300, Math.max(810, dist * 1.07))
       const renderDistance = Math.max(dist * 1.35, 4000)
       for (const m of solids.children) {
