@@ -102,3 +102,16 @@ python scripts/orthophoto.py --geotiff /path/to/ortho.tif --output .cache/ortho
 - OSV-5M의 train 32곳과 test 1곳이 경계 안에 있습니다. 원본 데이터셋에서 33장의 구도와 가림을 검사했습니다. 촬영 방향이 도로 쪽이거나 가로수·차량에 가린 장면도 포함합니다. 지점 수는 외벽에 사용할 수 있는 사진 수와 다릅니다.
 - 2026-12-12 OSM 추출본에서 서초구 노드 또는 첫 노드가 서초구에 있는 웨이 21개가 Mapillary 사진 ID 14개를 참조합니다. 이 중 1개는 OSV-5M과 겹칩니다. 객체 위치는 카메라 좌표로 사용하지 않습니다.
 - [조사 스크립트](scripts/street_coverage.py)는 원본 데이터 재생성 후 `python scripts/street_coverage.py`로 실행합니다. [Mapillary API](https://www.mapillary.com/developer/api-documentation)의 최신 전수 통계가 아니며 사진이 추가되거나 원본 링크가 만료될 수 있습니다. 공개본에 토큰을 넣지 않습니다.
+
+## 거리 사진을 외벽에 매핑하는 과정
+
+[거리 사진 빌드](scripts/street-facades.mjs)는 원본 해시를 확인하고 [투영 변환](scripts/atlas.mjs)으로 외벽 패널 네 개를 WebP 한 장에 담습니다. 촬영자가 서 있던 지점과 외벽 건물의 위치가 다릅니다. 사람이 사진과 지도에서 목표 건물 내부 지점과 사진 속 네 모서리를 먼저 지정합니다. 이후 건물 윤곽 검색과 UV 매핑은 자동입니다. 후보가 하나로 정해지지 않으면 생성을 중단합니다. `node scripts/street-facades.mjs`로 재생성합니다.
+
+| 위치 | 출처와 이용 조건 | 적용 범위 |
+| --- | --- | --- |
+| 좌상단 | [Mapillary 466808117956296](https://www.mapillary.com/app/?pKey=466808117956296) © [miguel_andrade](https://www.mapillary.com/app/user/miguel_andrade) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | 서초구에서 신논현역 건너편 강남구 어반하이브를 찍은 사진. 원형 개구부가 있는 외벽 |
+| 우상단 | [Mapillary 483239906264591](https://www.mapillary.com/app/?pKey=483239906264591) © [deniscarriere](https://www.mapillary.com/app/user/deniscarriere) · CC BY-SA 4.0 | 양재동 상가 후보의 가로 창. 촬영 좌표와 인접 OSM 참조로 추정한 위치 |
+| 좌하단 | [Seocho Garak Tower East](https://commons.wikimedia.org/wiki/File:Seocho_Garak_Tower_East.jpg) © LittleT889 · CC BY-SA 4.0 | GT타워 곡면의 유리 |
+| 우하단 | [Arirang Tower](https://commons.wikimedia.org/wiki/File:Arirang_Tower_in_Seocho-gu,_Seoul,_South_Korea.jpg) © Michael Comella · [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) | 아리랑타워의 석재와 세로 유리창 |
+
+Mapillary 사진 두 장은 [OSV-5M 원본 릴리스](https://huggingface.co/datasets/osv5m/osv5m/tree/cff33609b56b54d8743b7ee7a416eb8433e9a681)에서 각 JPEG의 바이트 범위만 읽습니다. 원본을 잘라 원근 보정·리샘플링한 각 패널은 위의 라이선스를 유지합니다. 건물의 다른 면에도 패턴이 반복됩니다. 촬영 시점과 현황은 다를 수 있습니다.

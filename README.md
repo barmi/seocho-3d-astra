@@ -88,7 +88,7 @@ npm run dev
 주변 스카이라인을 포함한 장면 전체는 건물 및 건물 부분 53,842개와 도로·보행로 구간 16,520개로 구성됩니다. 경계 밖은 원경을 위한 부분 데이터입니다. [원본 버전과 집계](public/data/sources.json)를 함께 제공합니다.
 
 - **지표**에 2026년 5월 16일 촬영한 Sentinel-2 위성 영상과 Copernicus GLO-30 표면고도 모델을 적용했습니다. 건물의 영향을 줄이기 위해 고도를 필터링하고 한강 주변 높이를 조정했습니다. 약 10m 해상도의 위성 영상은 도로 가까이에서 흐려질 수 있습니다.
-- **건물**은 실제 윤곽을 단순화해 입체화했습니다. 세빛섬, 예술의전당 오페라하우스, GT타워, 삼성 서초사옥 등의 특징적인 형태는 별도로 근사했습니다. 삼성 서초사옥 두 동에는 [Oskar Alexanderson의 사진](https://commons.wikimedia.org/wiki/File:Samsung_headquarters.jpg)을 원근 보정해 반복 매핑했습니다([CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/)). 다른 건물은 창문과 지붕 패턴을 GLSL로 그립니다.
+- **건물**은 실제 윤곽을 단순화해 입체화했습니다. 세빛섬, 예술의전당 오페라하우스, GT타워, 삼성 서초사옥 등의 특징적인 형태는 별도로 근사했습니다. 삼성 서초사옥 두 동에는 [Oskar Alexanderson의 사진](https://commons.wikimedia.org/wiki/File:Samsung_headquarters.jpg)을 원근 보정해 반복 매핑했습니다([CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/)). 사진이 없는 건물에도 창문과 지붕 재질을 GLSL로 표현합니다.
 - **입체 디테일**은 단순한 사각형 고층 업무동의 상층부를 뒤로 물리고 옥상에 기계실과 설비를 배치합니다. 가까운 아파트에는 층별 발코니와 난간을 인스턴싱합니다. 실제 건물별 도면이 없는 경우 형태와 치수는 추정입니다.
 - **유리와 금속**에는 GGX 반사와 주변 스카이라인을 담은 큐브맵을 사용합니다. 반사 이미지는 시점 중심이 950m 이상 이동하거나 시간대가 바뀔 때 갱신합니다. 근처 건물들이 공유하는 근사 반사로, 야간 창문 발광은 별도로 계산합니다.
 - **거리별 모델**은 GT타워, 삼성 서초사옥 두 동, 오페라하우스, 세빛섬 세 동에 적용했습니다. 1,550m 안에서 해당 GLB를 한 번 불러옵니다. 약 970m 안으로 들어가면 입체 창틀과 지붕 디테일을 표시하고 1,100m 밖으로 나가면 기본 모델로 돌아갑니다. 로드에 실패해도 기본 모델을 유지합니다.
@@ -106,3 +106,5 @@ Contains modified Copernicus Sentinel data 2026. Terrain produced using Copernic
 ## 거리 사진 찾아보기
 
 오른쪽 아래 ⓘ에서 **거리 사진 촬영 지점**을 펼치고 점이나 목록에서 지점을 고릅니다. **3D로 이동**은 해당 위치를 지도에서 보여 주고 **Mapillary 열기**는 선택한 사진 ID로 외부 사이트를 엽니다. 33곳은 [공개 표본에서 확인한 촬영 위치](DATA.md#서초구-거리-사진-조사)입니다. 외부 링크를 열지 않으면 오프라인에서도 지점을 탐색할 수 있습니다.
+
+[어반하이브](https://barmi.github.io/seocho-3d-astra/?landmark=hive) · [양재동 상가](https://barmi.github.io/seocho-3d-astra/?landmark=yangjae-shop) · [아리랑타워](https://barmi.github.io/seocho-3d-astra/?landmark=arirang) · [GT타워](https://barmi.github.io/seocho-3d-astra/?landmark=gt-tower)에는 [거리에서 촬영한 외벽 사진](DATA.md#거리-사진을-외벽에-매핑하는-과정)을 적용했습니다. 외벽 일부를 반복했으며 양재동 상가의 대응 위치는 추정입니다.

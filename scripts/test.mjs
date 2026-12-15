@@ -30,6 +30,10 @@ assert.equal(unpack('horizon').length, 641 * 641 * 2)
 assert.equal(unpack('streams').length, 4096 * 4096)
 assert.equal(unpack('canopy').length % 4, 0)
 
+const fronts = JSON.parse(readFileSync('src/fronts.json'))
+for (const key of Object.keys(fronts)) {
+  assert.equal(city.buildings.filter((b) => b[4][0].slice(0, 4).join(',') === key).length, 1)
+}
 const errors = []
 const browser = await chromium.launch({
   channel: process.env.CHROME_CHANNEL || 'chrome',
@@ -339,6 +343,10 @@ try {
       }),
     ),
   )
+  await small.locator('#more').tap()
+  await small.locator('[data-landmark="hive"]').tap()
+  await small.locator('#coords').filter({ hasText: '37.5049' }).waitFor()
+  await shot(small)
   await small.locator('#more').tap()
   await small.locator('#photo-sample summary').tap()
   const count = await small.locator('#photo-list option').count()

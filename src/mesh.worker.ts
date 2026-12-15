@@ -1,3 +1,4 @@
+import assigned from './fronts.json'
 import { roofLayout } from './roofLayout'
 // Build independent spatial batches off the main thread. Units in the upload are metres.
 import { Mesh, structure, landmark } from './architecture'
@@ -163,6 +164,7 @@ self.onmessage = ({ data }: { data: { dem: Uint16Array; bytes: ArrayBuffer; roof
     tiles.push(tile)
     for (const key of keys) photos.set(key, [...(photos.get(key) ?? []), tile])
   }
+  const fronts: Record<string, number> = assigned
   const water = new Mesh()
   for (const rings of city.water) water.cap(rings, riverLevel, 0, 0, 0)
   water.send('water', 0, 0)
@@ -173,9 +175,10 @@ self.onmessage = ({ data }: { data: { dem: Uint16Array; bytes: ArrayBuffer; roof
       const seed = rand()
       const special = landmark(b)
       if (!special) {
-        const stamps = photos.get(b[4][0].slice(0, 4).join(','))
+        const key = b[4][0].slice(0, 4).join(',')
+        const stamps = photos.get(key)
         const first = mesh.indices.length
-        structure(mesh, b, ground, seed, stamps ? undefined : roofLayout)
+        structure(mesh, b, ground, seed, stamps ? undefined : roofLayout, fronts[key])
         if (stamps) {
           for (let i = first; i < mesh.indices.length; i++) {
             const start = mesh.indices[i] * 8

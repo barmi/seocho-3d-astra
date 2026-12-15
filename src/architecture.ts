@@ -274,6 +274,7 @@ export function structure(
   ground: (x: number, z: number) => number,
   seed: number,
   details?: typeof import('./roofLayout').roofLayout,
+  facade = kind,
 ) {
   const outer = rings[0]
   let cx = 0,
@@ -308,7 +309,13 @@ export function structure(
   const floorHeight = (top - floorY - base / 10) / levels
   // A smaller penthouse on simple office footprints keeps the source roof height.
   const setback =
-    !pitched && kind === 2 && !base && levels >= 9 && rings.length === 1 && outer.length === 8 && maxLen > 68
+    !pitched &&
+    facade === 2 &&
+    !base &&
+    levels >= 9 &&
+    rings.length === 1 &&
+    outer.length === 8 &&
+    maxLen > 68
   const split = setback ? Math.min(4, Math.floor(levels / 6)) : 0
   const shoulder = top - split * floorHeight
   const scale = 0.81 + seed * 0.09
@@ -334,7 +341,7 @@ export function structure(
         [x1, bottom, z1],
         [x1, shoulder, z1],
         [x, shoulder, z],
-        kind,
+        facade,
         seed,
         levels,
         bays,

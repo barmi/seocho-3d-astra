@@ -1,4 +1,4 @@
-uniform sampler2D facade;
+uniform sampler2D facade, streetFronts;
 uniform samplerCube cityEnvironment;
 
 // GGX normal distribution, Smith visibility and Schlick Fresnel. Decode probe
@@ -27,7 +27,7 @@ varying vec2 coord;
 varying vec3 info;
 
 vec3 wall(vec3 n, float type, float seed){
-  bool apt=type==1., glass=type==2. || type==6. || type>=15.;
+  bool apt=type==1., glass=type==2. || type==6. || type==15. || type==16. || type==22.;
   vec2 st=fract(coord);
   vec2 edge=.5-abs(st-.5);
   vec2 cell=floor(coord);
@@ -111,6 +111,34 @@ vec3 wall(vec3 n, float type, float seed){
     float glint=pow(sat(dot(sun,ref)),60.);
     c+=windowMask*(.12*pane*ambientLight+diffuseLight*(glint*.84+.075*gradient));
   }
+  if(type==15. || (type>=20. && type<=22.)){
+    vec2 uv,cellOffset;
+    if(type==20.){
+      uv=vec2(coord.x/9.,-coord.y/12.);
+      cellOffset=vec2(0.);
+    } else if(type==21.){
+      uv=vec2(coord.x/1.7,-coord.y/2.);
+      cellOffset=vec2(1.,0.);
+    } else if(type==22.){
+      uv=vec2(coord.x/3.9,-coord.y/6.);
+      cellOffset=vec2(1.);
+    } else {
+      // The curved tower uses short quads. Project in world space to avoid
+      // restarting the photograph on each segment.
+      vec2 p=world.xz-vec2(526.,-3115.);
+      vec2 axis=vec2(.938,-.347);
+      float along=dot(n.xz,axis);
+      float u=abs(along)>.705?dot(p,vec2(-axis.y,axis.x)):dot(p,axis);
+      uv=vec2(u/21.,-coord.y/7.);
+      cellOffset=vec2(0.,1.);
+    }
+    vec2 sampleUV=.5*cellOffset+.005+.49*fract(uv);
+    vec3 photo=textureGrad(streetFronts,sampleUV,.49*dFdx(uv),.49*dFdy(uv)).rgb;
+    if(type==21.)photo*=1.64;
+    float mixAmount=type==20.?.945:type==15.?.47:type==22.?.83:.75;
+    c=mix(c,lit(photo,n,occlusion),mixAmount*mix(1.,.65,night));
+    if(type==20.)windowMask=1.-smoothstep(.21,.44,photo.r);
+  }
   c+=windowEmission(pick,vertical,distant,bars*windowMask);
   if(type==6.) c+=night*(.38+.24*st.y)*(.54+.46*cos(vec3(0.,2.,4.)+seed*5.));
   return c;
@@ -120,7 +148,7 @@ void main(){
   vec3 n=normalize(cross(dFdx(world),dFdy(world)));
   float kind=floor(info.x+.5), seed=info.y;
   vec3 c;
-  if(kind<6.5 || kind==15. || kind==16.) {
+  if(kind<6.5 || kind==15. || kind==16. || (kind>=20. && kind<=22.)) {
     c=wall(n,kind,seed);
   } else if(kind==7.) {
     float m=floor(fract(seed*23.71)*10.);
