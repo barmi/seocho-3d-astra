@@ -27,7 +27,7 @@ const browser = await chromium.launch({
   channel: process.env.CHROME_CHANNEL || 'chrome',
   args: ['--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-gpu'],
 })
-const server = await preview({ base: '/seocho-3d/', preview: { host: '127.0.0.1', port: 0 } })
+const server = await preview({ base: '/seocho-3d-astra/', preview: { host: '127.0.0.1', port: 0 } })
 const url = server.resolvedUrls.local[0]
 const offline = pathToFileURL('offline/seocho-3d.html').href
 

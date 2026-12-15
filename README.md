@@ -1,5 +1,7 @@
 # 서초구 3D
 
+[**3D 지도 열기**](https://barmi.github.io/seocho-3d-astra/)
+
 서울 서초구와 한강 일대를 돌아볼 수 있는 Three.js 지도입니다. 반포한강공원에서 출발해 강남역, 예술의전당, 양재시민의숲, 청계산으로 이동하거나 서초구 전체를 내려다볼 수 있습니다.
 
 ![반포대교, 세빛섬과 서초구 스카이라인](docs/banpo.jpg)
@@ -27,6 +29,10 @@ npm run dev
 | `npm test` | 빌드와 데이터 검증 후 Playwright로 설치된 Google Chrome에서 웹 버전과 오프라인 버전을 테스트합니다. |
 
 `dist/`와 `offline/`은 생성 결과라 Git에서 제외합니다. README용 화면을 갱신할 때는 `GALLERY=1 npm test`를 실행합니다.
+
+## GitHub Pages 배포
+
+`main`에 푸시하면 [GitHub Actions](.github/workflows/pages.yml)가 Node.js 24에서 `npm ci`와 `npm run build`를 실행하고 `dist/`만 배포합니다. 배포 결과는 [Actions](https://github.com/barmi/seocho-3d-astra/actions/workflows/pages.yml)에서 확인할 수 있습니다. 별도 저장소에서 배포하려면 Settings → Pages → Source에서 GitHub Actions를 선택합니다.
 
 ## 조작
 
