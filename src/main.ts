@@ -9,6 +9,7 @@ import {
   Plus,
   Minus,
   LocateFixed,
+  House,
   Rotate3d,
   Info,
   X,
@@ -18,6 +19,7 @@ import '@fontsource-variable/noto-sans-kr'
 import './style.css'
 import { createScene } from './environment'
 import { clamp } from './data'
+import { bounds, coordinates, locationTracking } from './location'
 
 const $ = <T extends HTMLElement = HTMLElement>(selector: string) => document.querySelector<T>(selector)!
 const canvas = $<HTMLCanvasElement>('#world')
@@ -30,6 +32,7 @@ const icons = {
   Plus,
   Minus,
   LocateFixed,
+  House,
   Rotate3d,
   Info,
   X,
@@ -73,6 +76,25 @@ const buttons = pins.map(([name], i) => {
 })
 createIcons({ icons })
 
+const tracking = locationTracking(
+  (fix, first) => {
+    if (first) {
+      buttons.forEach((b) => b.setAttribute('aria-pressed', 'false'))
+      go({ ...state, x: fix.x, z: fix.z, d: 540, pitch: 52, lift: 0 }, 940)
+    } else if (flight) {
+      flight.to.x = fix.x
+      flight.to.z = fix.z
+    }
+    dirty = true
+  },
+  () => {
+    cancel()
+    $('#gps-dot').hidden = true
+    $('#gps-mini').setAttribute('visibility', 'hidden')
+    $('#spot').setAttribute('visibility', 'visible')
+  },
+)
+
 function spinning(value: boolean) {
   spin = value
   $('#spin').setAttribute('aria-pressed', String(spin))
@@ -88,6 +110,7 @@ function go(to: typeof state, duration: number) {
   flight = { from: { ...state }, to, time: performance.now(), duration: reduced ? 0 : duration }
 }
 function flyTo(index: number) {
+  tracking.stop()
   selected = index
   buttons.forEach((b, i) => b.setAttribute('aria-pressed', String(i === index)))
   buttons[index].scrollIntoView({
@@ -104,12 +127,13 @@ function zoom(factor: number) {
 }
 const radians = Math.PI / 180
 function pan(dx: number, dy: number) {
+  tracking.stop()
   const angle = state.yaw * radians,
     scale = (state.d * 0.72) / innerHeight
   const x = dx * scale,
     z = (dy * scale) / Math.max(0.3, Math.sin(state.pitch * radians))
-  state.x = clamp(state.x - x * Math.cos(angle) - z * Math.sin(angle), -4750, 7450)
-  state.z = clamp(state.z + x * Math.sin(angle) - z * Math.cos(angle), -7100, 5500)
+  state.x = clamp(state.x - x * Math.cos(angle) - z * Math.sin(angle), bounds.west, bounds.east)
+  state.z = clamp(state.z + x * Math.sin(angle) - z * Math.cos(angle), bounds.north, bounds.south)
   dirty = true
 }
 function controls() {
@@ -131,7 +155,7 @@ function controls() {
       const before = Math.hypot(f.x - other.x, f.y - other.y),
         after = Math.hypot(e.clientX - other.x, e.clientY - other.y)
       if (before > 5 && after > 5) zoom(before / after)
-      pan(dx * 0.5, dy * 0.5)
+      if (!tracking.fix) pan(dx * 0.5, dy * 0.5)
     } else if (e.buttons !== 1 || e.shiftKey) pan(dx, dy)
     else {
       state.yaw -= dx * 0.24
@@ -199,6 +223,7 @@ async function main() {
   const renderer = new T.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' })
   const camera = new T.PerspectiveCamera(43, 1, 2, 55000)
   const target = new T.Vector3()
+  const marker = new T.Vector3()
   function resize() {
     renderer.setPixelRatio(Math.min(devicePixelRatio, 1.65, Math.sqrt(3700000 / (innerWidth * innerHeight))))
     renderer.setSize(innerWidth, innerHeight, false)
@@ -241,6 +266,14 @@ async function main() {
       if (t >= 1) flight = undefined
       dirty = true
     }
+    const fix = tracking.fix
+    if (fix && !flight && (fix.x !== state.x || fix.z !== state.z)) {
+      const gap = Math.hypot(fix.x - state.x, fix.z - state.z)
+      const mix = reduced || gap < 0.1 ? 1 : 1 - Math.exp(-Math.max(1, now - last) / 115)
+      state.x = T.MathUtils.lerp(state.x, fix.x, mix)
+      state.z = T.MathUtils.lerp(state.z, fix.z, mix)
+      dirty = true
+    }
     if (spin) {
       state.yaw += Math.min(now - last, 66) * 0.006
       dirty = true
@@ -262,8 +295,20 @@ async function main() {
       $('#north text').setAttribute('transform', 'rotate(' + -yaw + ' 24 7)')
       $('#spot').setAttribute('cx', String(mapX(x)))
       $('#spot').setAttribute('cy', String(mapZ(z)))
-      $('#coords').textContent =
-        (37.47 - z / 110990).toFixed(4) + '° N  ' + (127.02 + x / 88450).toFixed(4) + '° E'
+      $('#coords').textContent = coordinates(x, z)
+      if (fix) {
+        // Project the actual fix independently of the interpolated camera, including during a flight.
+        marker.set(fix.x, Math.max(5, env.ground(fix.x, fix.z)), fix.z).project(camera)
+        const dot = $('#gps-dot')
+        dot.hidden = Math.abs(marker.z) > 1 || Math.abs(marker.x) > 1 || Math.abs(marker.y) > 1
+        const left = ((marker.x + 1) * innerWidth) / 2
+        const top = ((1 - marker.y) * innerHeight) / 2
+        dot.style.transform = `translate(${left}px, ${top}px)`
+        $('#spot').setAttribute('visibility', 'hidden')
+        $('#gps-mini').setAttribute('cx', String(mapX(fix.x)))
+        $('#gps-mini').setAttribute('cy', String(mapZ(fix.z)))
+        $('#gps-mini').setAttribute('visibility', 'visible')
+      }
     }
     dirty = false
     refresh = now

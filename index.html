@@ -37,6 +37,19 @@
           </button>
         </div>
       </header>
+      <div class="gps">
+        <button
+          class="glass"
+          id="locate"
+          title="현재 위치 동기화"
+          aria-label="현재 위치 동기화"
+          aria-pressed="false"
+        >
+          <i data-lucide="locate-fixed"></i><span aria-live="polite">현재 위치</span><i data-lucide="x"></i>
+        </button>
+        <div class="glass" id="gps-status" role="status" hidden></div>
+      </div>
+      <div id="gps-dot" aria-label="내 위치" role="img" hidden></div>
       <aside aria-label="카메라 조작">
         <button id="north" class="glass circle" title="북쪽 정렬" aria-label="북쪽 정렬">
           <svg width="48" height="48" viewBox="0 0 48 48">
@@ -49,7 +62,7 @@
           <button id="plus" title="확대" aria-label="확대"><i data-lucide="plus"></i></button>
           <button id="minus" title="축소" aria-label="축소"><i data-lucide="minus"></i></button>
           <button id="home" title="시점 초기화" aria-label="시점 초기화">
-            <i data-lucide="locate-fixed"></i>
+            <i data-lucide="house"></i>
           </button>
         </div>
         <button id="spin" class="circle glass" aria-label="자동 회전" aria-pressed="false" title="자동 회전">
@@ -61,6 +74,7 @@
           <svg viewBox="0 0 130 130">
             <path id="bounds" />
             <circle id="spot" r="5" />
+            <circle id="gps-mini" r="6" visibility="hidden" />
           </svg>
         </button>
         <div id="coords"></div>
@@ -88,6 +102,12 @@
         있습니다.
       </p>
       <p>방향키로 이동하고 +와 −로 확대·축소합니다. Home 키를 누르면 선택한 장소의 첫 시점으로 돌아갑니다.</p>
+      <h3>현재 위치 동기화</h3>
+      <p>
+        왼쪽 위의 현재 위치를 누르고 위치 권한을 허용하면 파란 점이 기기 위치를 표시합니다. 이동할 때 지도가
+        따라오며, ± 값은 기기가 보고한 위치 정확도입니다. 버튼을 다시 누르거나 지도 중심을 직접 움직이면
+        동기화를 중지합니다. 위치 정보는 이 브라우저에서만 사용하며 지도 서버에 보내거나 저장하지 않습니다.
+      </p>
       <h3>지도와 건물</h3>
       <p>
         높이와 층수가 없는 건물은 용도와 면적으로 높이를 추정했습니다. 외벽, 수목, 교량과 차량은 시각화를 위한

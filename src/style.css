@@ -482,3 +482,75 @@ dialog button {
     letter-spacing: -0.35px;
   }
 }
+.gps {
+  position: absolute;
+  top: 86px;
+  left: var(--gutter);
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+#locate {
+  min-height: 42px;
+  gap: 8px;
+  padding: 0 15px;
+  border-radius: 24px;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.3px;
+}
+#locate:hover {
+  background-color: #263a50;
+}
+#locate .lucide-x {
+  width: 16px;
+  height: 16px;
+}
+#locate[aria-pressed='false'] .lucide-x {
+  display: none;
+}
+#locate[aria-pressed='true'] {
+  background: var(--blue);
+}
+#gps-status {
+  max-width: min(324px, calc(100vw - 95px));
+  padding: 11px 15px;
+  border-radius: 14px;
+  font-size: 13px;
+  line-height: 1.55;
+  word-break: keep-all;
+}
+#gps-status a {
+  color: #ade0ff;
+  white-space: nowrap;
+}
+#gps-dot {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 20px;
+  height: 20px;
+  margin: -10px;
+  border: 3px solid white;
+  border-radius: 50%;
+  background: #1377ff;
+  box-shadow:
+    0 2px 7px #071d48a6,
+    0 0 0 14px #1b80ff3d,
+    0 0 0 15px #bee4ff94;
+}
+#gps-mini {
+  fill: var(--blue);
+  stroke: white;
+  stroke-width: 2.5;
+}
+@media (max-width: 730px), (max-height: 510px) {
+  .gps {
+    top: 69px;
+  }
+  #locate {
+    font-size: 13px;
+    min-height: 40px;
+    padding: 0 12px;
+  }
+}
