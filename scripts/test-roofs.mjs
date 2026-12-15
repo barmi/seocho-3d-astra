@@ -28,8 +28,13 @@ console.log('PASS: repeatable equipment placement, outer boundary and courtyard 
 const { Mesh, structure } = await import('../src/architecture.ts')
 for (const type of [2, 3]) {
   const m = new Mesh()
-  structure(m, [0, 132, 0, 4, courtyard, type], () => 8, 0.37, roofLayout)
-  assert.equal(m.roofParts.length, 0)
+  structure(
+    m,
+    [0, 132, 0, 4, courtyard, type],
+    () => 8,
+    0.37,
+    () => assert.fail('Equipment on sloped roof'),
+  )
   assert.ok(m.vertices.every(Number.isFinite))
   const heights = m.vertices.filter((_, i) => i % 8 === 1)
   assert.ok(Math.abs(Math.max(...heights) - 21.2) < 0.001)

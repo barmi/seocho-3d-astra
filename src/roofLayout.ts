@@ -1,6 +1,5 @@
 // One record per instance: centre, dimensions, horizontal axis and material.
-export function roofLayout(
-  boxes: number[],
+export type RoofSpec = [
   rings: number[][],
   y: number,
   kind: number,
@@ -8,7 +7,8 @@ export function roofLayout(
   ux: number,
   uz: number,
   seed: number,
-) {
+]
+export function roofLayout(boxes: number[], ...[rings, y, kind, levels, ux, uz, seed]: RoofSpec) {
   let state = Math.round(seed * 0xffffffff)
   const rand = () => (state = (Math.imul(1664525, state) + 1013904223) >>> 0) / 4294967296
   const put = (

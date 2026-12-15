@@ -1,5 +1,5 @@
 import assigned from './fronts.json'
-import { roofLayout } from './roofLayout'
+import { roofLayout, type RoofSpec } from './roofLayout'
 // Build independent spatial batches off the main thread. Units in the upload are metres.
 import { Mesh, structure, landmark } from './architecture'
 import { type Building, type Road, type City, elevation, random, riverLevel } from './data'
@@ -150,7 +150,25 @@ function batchByTile<T>(
   }
 }
 
-self.onmessage = ({ data }: { data: { dem: Uint16Array; bytes: ArrayBuffer; roofIndex: ArrayBuffer } }) => {
+// Keep compact footprint references here. Build the heavy instance attributes
+// only when the camera enters a tile, without changing the city random stream.
+const roofJobs = new Map<string, RoofSpec[]>()
+function scheduleRoof(...job: RoofSpec) {
+  const [x, z] = job[0][0]
+  const size = tile / 2
+  const key = [x, z].map((v) => (Math.floor(v / 4 / size) + 0.5) * size).join(',')
+  if (!roofJobs.has(key)) roofJobs.set(key, [])
+  roofJobs.get(key)!.push(job)
+}
+type Command = { dem: Uint16Array; bytes: ArrayBuffer; roofIndex: ArrayBuffer } | { tile: string }
+self.onmessage = ({ data }: { data: Command }) => {
+  if ('tile' in data) {
+    const parts: number[] = []
+    for (const job of roofJobs.get(data.tile) ?? []) roofLayout(parts, ...job)
+    const spans = new Float32Array(parts)
+    postMessage({ kind: 'roof', key: data.tile, spans }, { transfer: [spans.buffer] })
+    return
+  }
   ground = elevation(data.dem)
   const city: City = JSON.parse(new TextDecoder().decode(data.bytes))
   type Tile = { name: string; x: number; z: number; span: number; vertices: number[] }
@@ -178,7 +196,9 @@ self.onmessage = ({ data }: { data: { dem: Uint16Array; bytes: ArrayBuffer; roof
         const key = b[4][0].slice(0, 4).join(',')
         const stamps = photos.get(key)
         const first = mesh.indices.length
-        structure(mesh, b, ground, seed, stamps ? undefined : roofLayout, fronts[key])
+        // The 2 m satellite bands resolve roof colour, but not small equipment.
+        const detail = !stamps || stamps.some((t) => t.name === 'roof-bangbae')
+        structure(mesh, b, ground, seed, detail ? scheduleRoof : undefined, fronts[key])
         if (stamps) {
           for (let i = first; i < mesh.indices.length; i++) {
             const start = mesh.indices[i] * 8
@@ -202,5 +222,5 @@ self.onmessage = ({ data }: { data: { dem: Uint16Array; bytes: ArrayBuffer; roof
     postMessage({ kind: 'orthophoto', name: tile.name, coords }, { transfer: [coords.buffer] })
   }
   batchByTile(city.roads, (r) => r[4], street, 'road')
-  postMessage({ kind: 'end', boundary: city.boundary })
+  postMessage({ kind: 'end', boundary: city.boundary, tiles: [...roofJobs.keys()] })
 }

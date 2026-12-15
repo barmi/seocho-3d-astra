@@ -30,6 +30,15 @@ assert.equal(unpack('horizon').length, 641 * 641 * 2)
 assert.equal(unpack('streams').length, 4096 * 4096)
 assert.equal(unpack('canopy').length % 4, 0)
 
+const patches = JSON.parse(unpack('roof-index'))
+for (const [name, n] of [
+  ['roof-court', 2],
+  ['roof-bangbae', 9],
+]) {
+  const keys = patches[name][3]
+  assert.equal(new Set(keys).size, n)
+  assert.equal(city.buildings.filter((b) => keys.includes(b[4][0].slice(0, 4).join(','))).length, n)
+}
 const fronts = JSON.parse(readFileSync('src/fronts.json'))
 for (const key of Object.keys(fronts)) {
   assert.equal(city.buildings.filter((b) => b[4][0].slice(0, 4).join(',') === key).length, 1)
@@ -110,6 +119,23 @@ async function expectModels(page, names) {
 const islands = ['sevit-a', 'sevit-b', 'sevit-c']
 const towers = ['gt-tower', 'samsung-ct', 'samsung-electronics']
 
+async function expectRoofs(page, photo) {
+  await page.waitForFunction(
+    (n) => {
+      const d = document.querySelector('#world').dataset
+      return (
+        d.materials === 'true' &&
+        Number(d.roofTiles) > 0 &&
+        d.roofPending === '0' &&
+        Number(d.roofPhotos) === n
+      )
+    },
+    photo,
+    { timeout: 12000 },
+  )
+  assert.ok(Number(await page.locator('#world').getAttribute('data-roof-tiles')) < 45)
+}
+
 async function shot(page, name) {
   await page.evaluate(() => document.fonts.ready)
   const path = process.env.GALLERY && name ? 'docs/' + name + '.jpg' : undefined
@@ -127,6 +153,12 @@ try {
     () => performance.getEntriesByType('resource').filter((r) => r.name.endsWith('.glb.gz')).length,
   )
   assert.equal(requested, 3)
+  const courtLoads = () =>
+    page.evaluate(
+      () =>
+        performance.getEntriesByType('resource').filter((r) => r.name.endsWith('/roof-court.webp')).length,
+    )
+  assert.equal(await courtLoads(), 0)
   const day = await shot(page, 'banpo')
   await button('노을').click()
   const dusk = await shot(page, 'sunset')
@@ -155,6 +187,37 @@ try {
     locations.add(await coords.innerText())
   }
   assert.equal(locations.size, 6)
+  await page.waitForFunction(() => document.querySelector('#world').dataset.roofTiles === '0')
+  await page.locator('#more').click()
+  await page.locator('dialog button[data-landmark="court"]').click()
+  await expectRoofs(page, 1)
+  assert.ok((await courtLoads()) > 0)
+  await shot(page, 'making-of/roof-court')
+  assert.equal(
+    await page.evaluate(() =>
+      performance.getEntriesByType('resource').some((r) => r.name.endsWith('/roof-bangbae.webp')),
+    ),
+    false,
+  )
+  await page.locator('#more').click()
+  await page.locator('dialog button[data-landmark="bangbae"]').click()
+  await page.waitForFunction(() =>
+    performance.getEntriesByType('resource').some((r) => r.name.endsWith('/roof-bangbae.webp')),
+  )
+  await expectRoofs(page, 1)
+  await shot(page, 'making-of/bangbae')
+  await button('서초구 전체').click()
+  await page.waitForFunction(() => {
+    const d = document.querySelector('#world').dataset
+    return d.roofPhotos === '0' && d.roofTiles === '0' && d.roofPending === '0'
+  })
+  for (const key of ['roofs', 'hive', 'yangjae-shop', 'arirang']) {
+    await page.locator('#more').click()
+    await page.locator('dialog button[data-landmark="' + key + '"]').click()
+    await expectRoofs(page, 0)
+    if (process.env.GALLERY) await shot(page, 'making-of/' + key)
+  }
+  console.log('PASS: near-only roof photo, tile eviction and loading at four other locations')
   await button('반포한강공원').click()
   await button('확대').click()
   const closer = await shot(page)
@@ -346,7 +409,11 @@ try {
   await small.locator('#more').tap()
   await small.locator('[data-landmark="hive"]').tap()
   await small.locator('#coords').filter({ hasText: '37.5049' }).waitFor()
+  await expectRoofs(small, 0)
   await shot(small)
+  await small.locator('#more').tap()
+  await small.locator('[data-landmark="court"]').tap()
+  await expectRoofs(small, 1)
   await small.locator('#more').tap()
   await small.locator('#photo-sample summary').tap()
   const count = await small.locator('#photo-list option').count()

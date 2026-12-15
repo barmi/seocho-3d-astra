@@ -1,3 +1,4 @@
+uniform bool surfaceReady,streetReady;
 uniform sampler2D facade, streetFronts, wallMaterials, neighborhood;
 
 // Differentiate before wrapping, so every repeat uses the same mip level.
@@ -68,7 +69,7 @@ vec3 wall(vec3 n, float type, float seed){
                   *smoothstep(fy-b*.46,fy+b*.46,edge.y);
   float bars=glass?1.:.57+.43*smoothstep(.005,a+.023,abs(st.x-.5));
   vec3 frontage=glass?vec3(.295,.36,.395):paint*(.94+.06*vertical);
-  float detail=1.-smoothstep(160.,740.,distance(world,cameraPosition));
+  float detail=surfaceReady?1.-smoothstep(160.,740.,distance(world,cameraPosition)):0.;
   if((type<4. || type==5.) && !glass && detail>0.){
     bool brick=(type==0. && seed<.26) || type==5.;
     vec2 cellUV=brick ? vec2(0.) : type==3. ? vec2(0.,1.) : apt ? vec2(1.) : vec2(1.,0.);
@@ -134,7 +135,7 @@ vec3 wall(vec3 n, float type, float seed){
     float glint=pow(sat(dot(sun,ref)),60.);
     c+=windowMask*(.12*pane*ambientLight+diffuseLight*(glint*.84+.075*gradient));
   }
-  if(type==15. || (type>=20. && type<=22.)){
+  if(streetReady && (type==15. || (type>=20. && type<=22.))){
     vec2 uv,cellOffset;
     if(type==20.){
       uv=vec2(coord.x/9.,-coord.y/12.);
@@ -182,7 +183,7 @@ void main(){
     float stain=noise(uv*.112)*.13+noise(uv*.41)*.09+noise(uv*.036)*.21;
     float weather=.69+.18*seed+stain+.09*(noise(uv*3.)-.5);
     float closeUp=1.-smoothstep(135.,720.,distance(world,cameraPosition));
-    if(closeUp>0.){
+    if(surfaceReady && closeUp>0.){
       float wear=panel(wallMaterials,vec2(1.),uv/(3.5+seed*4.)).g;
       weather*=1.+closeUp*.52*(wear-.36);
     }

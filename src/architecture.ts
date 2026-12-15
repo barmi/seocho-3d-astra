@@ -3,7 +3,6 @@ import type { Building, Batch } from './data'
 type Vertex = [number, number, number]
 
 export class Mesh {
-  roofParts: number[] = []
   balconies: number[] = []
   vertices: number[] = []
   indices: number[] = []
@@ -83,10 +82,6 @@ export class Mesh {
       indices: new Uint32Array(this.indices),
     }
     postMessage(batch, { transfer: [batch.vertices.buffer, batch.indices.buffer] })
-    if (this.roofParts.length) {
-      const spans = new Float32Array(this.roofParts)
-      postMessage({ kind: 'roof', x, z, spans }, { transfer: [spans.buffer] })
-    }
     if (this.balconies.length) {
       const spans = new Float32Array(this.balconies)
       postMessage({ kind: 'balcony', x, z, spans }, { transfer: [spans.buffer] })
@@ -273,7 +268,7 @@ export function structure(
   [kind, height, base, levels, rings, roof]: Building,
   ground: (x: number, z: number) => number,
   seed: number,
-  details?: typeof import('./roofLayout').roofLayout,
+  details?: (...args: import('./roofLayout').RoofSpec) => void,
   facade = kind,
 ) {
   const outer = rings[0]
@@ -410,6 +405,6 @@ export function structure(
       for (let j = 0; j < 64; j++) mesh.quad(p(i - 1, j), p(i - 1, j + 1), p(i, j + 1), p(i, j), 14, 0.5, i)
     }
   } else if (!base && maxLen > 18 && Math.abs(cx) < 7200 && Math.abs(cz) < 7600) {
-    details?.(mesh.roofParts, setback ? [crown] : rings, top, kind, levels, dx, dz, seed)
+    details?.(setback ? [crown] : rings, top, kind, levels, dx, dz, seed)
   }
 }

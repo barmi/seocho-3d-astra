@@ -1,5 +1,5 @@
 import { roofPhoto } from './roofPhotos'
-import { roofMeshes } from './roofMeshes'
+import { roofMeshes, rooftopTiles } from './roofMeshes'
 import * as T from 'three'
 import { balconies } from './balconies'
 import { landmarkView } from './landmarks'
@@ -129,21 +129,7 @@ export async function createScene(
     tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy())
     return tex
   }
-  const [
-    dem,
-    far,
-    bytes,
-    canopy,
-    satellite,
-    ao,
-    region,
-    streamMask,
-    facade,
-    roofIndex,
-    streetFronts,
-    wallMaterials,
-    neighborhood,
-  ] = await Promise.all([
+  const [dem, far, bytes, canopy, satellite, ao, region, streamMask, facade, roofIndex] = await Promise.all([
     unpack('terrain'),
     unpack('horizon'),
     unpack('city'),
@@ -153,10 +139,7 @@ export async function createScene(
     texture('region'),
     unpack('streams'),
     texture('seocho-glass'),
-    unpack('roof-index'),
-    texture('street-fronts'),
-    texture('wall-materials'),
-    texture('neighborhood'),
+    unpack('roof-index').catch(() => new TextEncoder().encode('{}').buffer),
   ])
   const streams = new T.DataTexture(new Uint8Array(streamMask), 4096, 4096, T.RedFormat)
   streams.generateMipmaps = true
@@ -184,9 +167,11 @@ export async function createScene(
     clock: { value: 0 },
     satellite: { value: satellite },
     facade: { value: facade },
-    streetFronts: { value: streetFronts },
-    wallMaterials: { value: wallMaterials },
-    neighborhood: { value: neighborhood },
+    streetFronts: { value: null as T.Texture | null },
+    wallMaterials: { value: null as T.Texture | null },
+    neighborhood: { value: null as T.Texture | null },
+    surfaceReady: { value: false },
+    streetReady: { value: false },
     region: { value: region },
     streams: { value: streams },
     occlusion: { value: ao },
@@ -197,6 +182,26 @@ export async function createScene(
     mirrorVP: { value: new T.Matrix4() },
     reflecting: { value: 0 },
     useMirror: { value: 0 },
+  }
+  let requested = false
+  function requestMaterials() {
+    if (requested) return
+    requested = true
+    Promise.all([texture('wall-materials'), texture('neighborhood')])
+      .then(([walls, windows]) => {
+        uniforms.wallMaterials.value = walls
+        uniforms.neighborhood.value = windows
+        uniforms.surfaceReady.value = true
+        invalidate()
+      })
+      .catch(() => console.warn('Using procedural facades'))
+    texture('street-fronts')
+      .then((atlas) => {
+        uniforms.streetFronts.value = atlas
+        uniforms.streetReady.value = true
+        invalidate()
+      })
+      .catch(() => console.warn('Using base street facades'))
   }
   let needsShadow = true
   let probe: ReturnType<typeof cityProbe> | undefined
@@ -252,31 +257,33 @@ export async function createScene(
   const buildingMat = material(city, cityVertex)
   const water = new T.Mesh(new T.BufferGeometry(), material(river))
   const meshes: T.Mesh[] = []
-  const makeRoof = roofMeshes(common, uniforms)
-  const roofs: ReturnType<typeof makeRoof>[] = []
+  const photos: ReturnType<typeof roofPhoto>[] = []
   const makeBalconies = balconies(common, uniforms)
   const balconiesByTile: T.Mesh[] = []
   const landmarks: ReturnType<typeof landmarkView>[] = []
   const shadowScene = new T.Scene()
   const mask = new T.MeshBasicMaterial({ side: T.DoubleSide, colorWrite: false })
   const worker = new CityWorker()
+  const roofs = rooftopTiles(worker, scene, shadowScene, roofMeshes(common, uniforms), () => {
+    needsShadow = true
+    invalidate()
+  })
   const done = new Promise<number[]>((resolve, reject) => {
     worker.onerror = (e) => reject(new Error(e.message))
     worker.onmessage = ({ data }) => {
       if (data.kind === 'end') {
-        worker.terminate()
+        roofs.index(data.tiles)
         resolve(data.boundary)
         return
       }
       if (data.kind === 'orthophoto') {
-        scene.add(roofPhoto(data.name, data.coords, common, uniforms, invalidate))
+        const patch = roofPhoto(data.name, data.coords, common, uniforms, invalidate)
+        photos.push(patch)
+        scene.add(patch.model)
         return
       }
       if (data.kind === 'roof') {
-        const entry = makeRoof(data.spans, data.x, data.z)
-        roofs.push(entry)
-        scene.add(entry.model)
-        shadowScene.add(entry.mask)
+        roofs.receive(data.key, data.spans)
         return
       }
       if (data.kind === 'balcony') {
@@ -363,10 +370,13 @@ export async function createScene(
         const diff = Math.hypot(m.userData.x - camera.position.x, m.userData.z - camera.position.z)
         m.visible = diff < renderDistance + 3100
       }
-      for (const { model, mask } of roofs) {
-        model.visible = mask.visible =
-          dist < 2450 && camera.position.distanceTo(model.geometry.boundingSphere!.center) < 1750
-      }
+      const stats = renderer.domElement.dataset
+      if (!inFlight && dist < 2050) requestMaterials()
+      stats.materials = String(uniforms.surfaceReady.value && uniforms.streetReady.value)
+      let showing = 0
+      for (const patch of photos) if (patch.update(camera.position, dist, inFlight)) showing++
+      stats.roofPhotos = String(showing)
+      if (roofs.update(camera.position, dist, inFlight, stats)) needsShadow = true
       for (const m of balconiesByTile) {
         m.visible = dist < 2200 && camera.position.distanceTo(m.geometry.boundingSphere!.center) < 1550
       }
