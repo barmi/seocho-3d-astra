@@ -9,6 +9,7 @@
   </head>
   <body>
     <canvas id="world" tabindex="0" aria-label="서울 서초구 3D 지도"></canvas>
+    <canvas id="map-labels" aria-hidden="true" hidden></canvas>
     <div id="loading">
       <img src="./mark.svg" alt="" /><strong>서초구</strong><span>3D 지도를 불러오는 중</span
       ><progress max="1" value=".06"></progress>
@@ -32,6 +33,16 @@
               <i data-lucide="moon-star"></i><span>야경</span>
             </button>
           </div>
+          <button
+            class="glass"
+            id="layers"
+            title="지도 오버레이 (M)"
+            aria-label="지도 오버레이"
+            aria-pressed="false"
+            disabled
+          >
+            <i data-lucide="layers"></i><span>지도</span>
+          </button>
           <button class="glass circle" id="fullscreen" title="전체 화면" aria-label="전체 화면">
             <i data-lucide="maximize"></i>
           </button>
@@ -91,6 +102,14 @@
             <circle id="gps-mini" r="6" visibility="hidden" />
           </svg>
         </button>
+        <div id="inset" hidden>
+          <button id="pan-map" title="지도의 한 지점으로 이동" aria-label="지도 중심으로 이동">
+            <canvas id="street-map"></canvas>
+          </button>
+          <button id="expand-map" aria-expanded="false" aria-label="미니맵 확대" title="미니맵 확대">
+            <i data-lucide="expand"></i><i data-lucide="shrink"></i>
+          </button>
+        </div>
         <div id="coords"></div>
       </div>
       <nav class="glass" aria-label="주요 위치"></nav>
@@ -116,6 +135,11 @@
         있습니다.
       </p>
       <p>방향키로 이동하고 +와 −로 확대·축소합니다. Home 키를 누르면 선택한 장소의 첫 시점으로 돌아갑니다.</p>
+      <p>
+        오른쪽 위 지도 버튼이나 M 키로 3D 지명과 미니맵을 켜고 끕니다. 미니맵 위쪽은 항상 북쪽이며 파란
+        화살표는 화면 중심에서 바라보는 방향입니다. 오른쪽 위 모서리에서 미니맵을 펼치고 원하는 위치를 누르면
+        그곳으로 이동합니다. 이동하면 위치 추적이 꺼집니다.
+      </p>
       <h3>랜드마크 가까이 보기</h3>
       <div class="landmarks">
         <button data-landmark="gt-tower">GT타워</button>

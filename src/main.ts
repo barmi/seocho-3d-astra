@@ -1,3 +1,4 @@
+import { streetMap } from './streetMap'
 import { streetSample } from './streetSample'
 import * as T from 'three'
 import {
@@ -10,6 +11,9 @@ import {
   Plus,
   Minus,
   LocateFixed,
+  Layers,
+  Expand,
+  Shrink,
   Navigation2,
   House,
   Rotate3d,
@@ -35,6 +39,9 @@ const icons = {
   Plus,
   Minus,
   LocateFixed,
+  Layers,
+  Expand,
+  Shrink,
   Navigation2,
   House,
   Rotate3d,
@@ -247,6 +254,8 @@ function controls() {
       ArrowLeft: () => pan(100, 0),
       ArrowRight: () => pan(-100, 0),
       Home: () => flyTo(selected, selectedPose),
+      m: () => $('#layers').click(),
+      M: () => $('#layers').click(),
       '+': () => zoom(0.8),
       '=': () => zoom(0.8),
       '-': () => zoom(1.25),
@@ -280,6 +289,27 @@ async function main() {
     },
     () => {
       dirty = true
+    },
+  )
+  const drawMap = streetMap(
+    env.boundary,
+    env.ground,
+    () => {
+      dirty = true
+    },
+    (x, z) => {
+      tracking.stop()
+      buttons.forEach((b) => b.setAttribute('aria-pressed', 'false'))
+      go(
+        {
+          ...state,
+          x: clamp(x, bounds.west, bounds.east),
+          z: clamp(z, bounds.north, bounds.south),
+          d: Math.min(state.d, 1100),
+          lift: 0,
+        },
+        640,
+      )
     },
   )
   streetSample(env.boundary, (x, z) => {
@@ -356,6 +386,7 @@ async function main() {
     camera.updateProjectionMatrix()
     env.draw(camera, target, now / 1000, dirty, !!flight)
     if (dirty) {
+      drawMap(camera, state, fix)
       $('#north svg').style.transform = 'rotate(' + yaw + 'deg)'
       $('#north text').setAttribute('transform', 'rotate(' + -yaw + ' 24 7)')
       $('#spot').setAttribute('cx', String(mapX(x)))

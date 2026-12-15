@@ -661,3 +661,132 @@ dialog form button {
   align-items: center;
   justify-content: center;
 }
+
+/* Local street map and the projected names share a single visibility switch. */
+#map-labels {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+#layers {
+  height: 45px;
+  padding: 0 17px;
+  border-radius: 23px;
+  gap: 7px;
+  font-size: 14px;
+  font-weight: 600;
+}
+#layers[aria-pressed='true'] {
+  background: var(--blue);
+  box-shadow: 0 2px 9px #14438c47;
+}
+#layers:disabled {
+  opacity: 0.58;
+  cursor: default;
+}
+#map[hidden],
+#expand-map[aria-expanded='false'] .lucide-shrink,
+#expand-map[aria-expanded='true'] .lucide-expand {
+  display: none;
+}
+#inset {
+  position: relative;
+  width: 232px;
+  height: 162px;
+  overflow: hidden;
+  border-radius: 18px;
+  background: #192d43;
+  box-shadow: 0 4px 22px #07142357;
+}
+#inset::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 1px solid #ffffff63;
+  border-radius: inherit;
+}
+#pan-map,
+#street-map {
+  width: 100%;
+  height: 100%;
+}
+#pan-map {
+  cursor: crosshair;
+  border-radius: inherit;
+}
+#pan-map:focus-visible {
+  outline-offset: -3px;
+}
+#expand-map {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  background: #0c1b2ec9;
+  border: 1px solid #fff3;
+}
+#expand-map svg.lucide {
+  width: 16px;
+  height: 16px;
+}
+.location:has(.large) {
+  bottom: 123px;
+}
+#inset.large {
+  width: min(48vw, 540px);
+  height: min(49vh, 394px);
+}
+@media (max-width: 1240px) {
+  .location:has(#inset:not([hidden])) {
+    bottom: 123px;
+  }
+}
+@media (max-width: 810px) {
+  #layers {
+    width: 41px;
+    height: 41px;
+    padding: 0;
+  }
+  #layers span {
+    display: none;
+  }
+  #inset {
+    width: 165px;
+    height: 122px;
+    border-radius: 15px;
+  }
+  #inset.large {
+    width: min(calc(100vw - 90px), 405px);
+    height: min(44vh, 320px);
+  }
+}
+@media (max-width: 670px) {
+  .location:has(#inset:not([hidden])) {
+    bottom: 145px;
+  }
+}
+@media (max-width: 360px) {
+  #fullscreen {
+    display: none;
+  }
+}
+@media (max-height: 510px) {
+  .location:has(#inset:not([hidden])) {
+    display: block;
+    bottom: 97px;
+  }
+  #inset {
+    width: 160px;
+    height: 105px;
+  }
+  #inset.large {
+    height: min(45vh, 230px);
+  }
+  #coords {
+    display: none;
+  }
+}

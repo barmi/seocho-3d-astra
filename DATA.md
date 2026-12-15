@@ -62,6 +62,7 @@ python -m pip install -r scripts/requirements.txt
 python scripts/source.py
 python scripts/footprints.py
 python scripts/build.py
+python scripts/map_overlay.py
 python scripts/landscape.py
 npm run landmarks
 npm test
@@ -169,3 +170,10 @@ Mapillary 사진 두 장은 [OSV-5M 원본 릴리스](https://huggingface.co/dat
 | 상가 | [Seocho-dong, Seoul.jpg](https://commons.wikimedia.org/wiki/File:Seocho-dong,_Seoul.jpg) © lazy fri13th | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
 | 석재 외벽과 창 | [Supreme Court of Korea (2020)](https://commons.wikimedia.org/wiki/File:Supreme_Court_of_Korea_(2020).jpg) © Seoul Institute | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | 유리 외벽 | [Seocho Garak Tower East](https://commons.wikimedia.org/wiki/File:Seocho_Garak_Tower_East.jpg) © LittleT889 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+
+
+## 지도 오버레이
+
+[지도 빌더](scripts/map_overlay.py)는 3D 모델과 같은 OpenStreetMap 추출본에서 도로 26,707개 구간과 이름, 역·공원·봉우리 등 208개 지점, 녹지와 수면을 읽습니다. 서초구 경계 바깥의 주변 지역도 포함한 수치입니다. 한강은 3D 모델의 수면 폴리곤을 사용합니다. 좌표를 미터 단위로 반올림해 [map.gz](public/data/map.gz)에 저장합니다. © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) · ODbL 1.0.
+
+[렌더러](src/streetMap.ts)는 같은 좌표를 북쪽이 위인 미니맵과 3D 카메라에 각각 투영합니다. 높이는 지표 기준입니다. 지명은 건물 뒤에 있는 장소도 표시할 수 있습니다. 도로 폭과 방향 화살표의 빛은 화면 크기에 맞춘 기호입니다. 이동 경로 안내용 지도가 아닙니다.

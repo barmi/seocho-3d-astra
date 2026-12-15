@@ -12,6 +12,10 @@
 | [강남역과 삼성 서초사옥](docs/gangnam.jpg) | [서초구 경계](docs/district.jpg) |
 | ![강남역](docs/gangnam.jpg) | ![서초구 전체](docs/district.jpg) |
 
+## 지도와 방위 확인하기
+
+오른쪽 위 **지도** 버튼이나 `M` 키로 도로명·지명과 미니맵을 켜고 끕니다. 미니맵은 위쪽이 북쪽이며 파란 화살표는 화면 중심에서 바라보는 방향을 나타냅니다. **현재 위치**와 **방향 맞춤**을 켜면 GPS와 방향 센서를 따라갑니다. 미니맵을 펼치고 원하는 지점을 누르면 그곳으로 이동하며 위치 추적이 종료됩니다. [지도 표시 없이 열기](https://barmi.github.io/seocho-3d-astra/?map=0)도 가능합니다.
+
 ## 도로 살펴보기
 
 [강남역 사거리](https://barmi.github.io/seocho-3d-astra/?landmark=junction)와 [반포대교 남단](https://barmi.github.io/seocho-3d-astra/?landmark=ramps)에서 도로 연결부를 살펴볼 수 있습니다. [노면과 차선 개선 전후](docs/MAKING_OF.md#도로를-지형과-연결하기)에서는 같은 시점의 화면을 비교합니다.

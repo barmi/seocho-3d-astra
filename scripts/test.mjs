@@ -159,6 +159,15 @@ try {
         performance.getEntriesByType('resource').filter((r) => r.name.endsWith('/roof-court.webp')).length,
     )
   assert.equal(await courtLoads(), 0)
+  const mini = page.locator('#street-map')
+  await page.waitForFunction(() => document.querySelector('#map-labels').dataset.names?.includes('세빛섬'))
+  assert.equal(await mini.getAttribute('data-bearing'), '134')
+  await button('지도 오버레이').click()
+  assert.equal(await mini.isVisible(), false)
+  assert.equal(await page.locator('#map-labels').isVisible(), false)
+  assert.equal(await page.locator('#map').isVisible(), true)
+  await page.keyboard.press('m')
+  await mini.waitFor()
   const day = await shot(page, 'banpo')
   await button('노을').click()
   const dusk = await shot(page, 'sunset')
@@ -277,6 +286,7 @@ try {
       const angle = (-degrees * Math.PI) / 180
       return Math.abs(north.a - Math.cos(angle)) < 0.001 && Math.abs(north.b - Math.sin(angle)) < 0.001
     }, degrees)
+    assert.equal(await mini.getAttribute('data-bearing'), String(degrees))
     assert.equal(await arrow.getAttribute('visibility'), 'visible')
     assert.ok((await arrow.getAttribute('transform')).endsWith('rotate(' + degrees + ')'))
   }
@@ -396,6 +406,17 @@ try {
   await broken.close()
   console.log('PASS: corrupt GLB fallback with neighboring details intact')
   const small = await openApp(offline, true)
+  const inset = small.locator('#street-map')
+  await inset.waitFor()
+  const start = await small.locator('#coords').innerText()
+  const width = (await inset.boundingBox()).width
+  await small.locator('#expand-map').tap()
+  assert.ok((await inset.boundingBox()).width > width)
+  await inset.tap({ position: { x: 70, y: 65 } })
+  await small.waitForFunction((start) => document.querySelector('#coords').innerText !== start, start)
+  await small.locator('#expand-map').tap()
+  await small.locator('#home').tap()
+  console.log('PASS: local map, overlay toggle, synchronized bearing and offline touch navigation')
   await small.locator('#plus').tap()
   await expectModels(small, islands)
   assert.ok(
